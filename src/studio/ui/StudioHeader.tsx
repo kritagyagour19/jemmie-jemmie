@@ -21,15 +21,14 @@ export function StudioHeader({
     <>
       <img
         className="st-logo-mark"
-        src="/jammie-logo.jpg"
+        src="/jammie-logo.png"
         alt=""
-        width={34}
-        height={34}
+        width={40}
+        height={40}
       />
       <span className="st-wordmark">
         jammie<span>.</span>
       </span>
-      <span className="st-identity-label">brand studio</span>
     </>
   )
 
