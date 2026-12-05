@@ -6,16 +6,20 @@ import { buildWhatsappHref, directionMeta } from './studioModel.ts'
 export function TeamInviteView({
   creative,
   referralUrl,
+  createBrandHref,
   submitting,
   error,
   onSubmitEdit,
+  onJammieClick,
   onStartOwn,
 }: {
   creative: SharedCreative
   referralUrl: string | null
+  createBrandHref?: string
   submitting: boolean
   error: string
   onSubmitEdit: (edit: TeamEdit) => Promise<void>
+  onJammieClick?: () => void
   onStartOwn: () => void
 }) {
   const [headline, setHeadline] = useState('')
@@ -93,7 +97,7 @@ export function TeamInviteView({
               <span>Why yours wins</span>
               <textarea
                 rows={3}
-                maxLength={180}
+                maxLength={200}
                 placeholder="e.g. Names the real buyer tension in 5 words instead of sounding clever."
                 value={why}
                 disabled={submitting}
@@ -117,11 +121,23 @@ export function TeamInviteView({
           </form>
 
           <div className="st-panel st-secondary-cta">
-            <button type="button" className="st-text-btn" onClick={onStartOwn}>
-              Or mutate a different brand from scratch →
-            </button>
+            {createBrandHref ? (
+              <a className="st-text-btn" href={createBrandHref}>
+                Or mutate a different brand from scratch →
+              </a>
+            ) : (
+              <button type="button" className="st-text-btn" onClick={onStartOwn}>
+                Or mutate a different brand from scratch →
+              </button>
+            )}
             {referralUrl && (
-              <a className="st-text-btn" href={referralUrl} target="_blank" rel="noopener noreferrer">
+              <a
+                className="st-text-btn"
+                href={referralUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => onJammieClick?.()}
+              >
                 Explore Jammie waitlist ↗
               </a>
             )}
@@ -137,12 +153,16 @@ export function ComparisonView({
   edit,
   sharePath,
   referralUrl,
+  createBrandHref,
+  onJammieClick,
   onStartOwn,
 }: {
   creative: SharedCreative
   edit: TeamEdit
   sharePath: string | null
   referralUrl: string | null
+  createBrandHref?: string
+  onJammieClick?: () => void
   onStartOwn: () => void
 }) {
   const [previewSide, setPreviewSide] = useState<'ai' | 'team'>('team')
@@ -302,10 +322,17 @@ export function ComparisonView({
             <p className="st-muted">
               Drop any brand URL or offer, mutate the ad direction, and challenge your team.
             </p>
-            <button type="button" className="st-btn st-btn-primary" onClick={onStartOwn}>
-              <span>Mutate my brand</span>
-              <span aria-hidden="true" className="st-arrow">↗</span>
-            </button>
+            {createBrandHref ? (
+              <a className="st-btn st-btn-primary" href={createBrandHref}>
+                <span>Mutate my brand</span>
+                <span aria-hidden="true" className="st-arrow">↗</span>
+              </a>
+            ) : (
+              <button type="button" className="st-btn st-btn-primary" onClick={onStartOwn}>
+                <span>Mutate my brand</span>
+                <span aria-hidden="true" className="st-arrow">↗</span>
+              </button>
+            )}
           </div>
 
           <div className="st-panel st-jammie-cta">
@@ -323,6 +350,7 @@ export function ComparisonView({
                 href={referralUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => onJammieClick?.()}
               >
                 <span>Continue to Jammie</span>
                 <span aria-hidden="true" className="st-arrow">↗</span>
@@ -346,10 +374,12 @@ export function ComparisonView({
 export function ShareLoadState({
   loading,
   error,
+  createBrandHref,
   onStartOwn,
 }: {
   loading: boolean
   error: string
+  createBrandHref?: string
   onStartOwn: () => void
 }) {
   return (
@@ -365,12 +395,18 @@ export function ShareLoadState({
             ? 'Pulling the AI ad draft so you can inspect or rewrite it.'
             : error || 'The link may have expired or been mistyped.'}
         </p>
-        {!loading && (
-          <button type="button" className="st-btn st-btn-primary" onClick={onStartOwn}>
-            <span>Start a new brand mutation</span>
-            <span aria-hidden="true" className="st-arrow">↗</span>
-          </button>
-        )}
+        {!loading &&
+          (createBrandHref ? (
+            <a className="st-btn st-btn-primary" href={createBrandHref}>
+              <span>Start a new brand mutation</span>
+              <span aria-hidden="true" className="st-arrow">↗</span>
+            </a>
+          ) : (
+            <button type="button" className="st-btn st-btn-primary" onClick={onStartOwn}>
+              <span>Start a new brand mutation</span>
+              <span aria-hidden="true" className="st-arrow">↗</span>
+            </button>
+          ))}
       </div>
     </section>
   )

@@ -62,12 +62,9 @@ export function BrandIntakeStage({
 
   function applySample(sample: typeof sampleBrands[number]) {
     setLocalError('')
-    if (mode === 'url') {
-      onUrlChange(sample.url)
-    } else {
-      onNameChange(sample.name)
-      onOfferChange(sample.offer)
-    }
+    onNameChange(sample.name)
+    onOfferChange(sample.offer)
+    onModeChange('manual')
   }
 
   function switchToManualWithGuess() {

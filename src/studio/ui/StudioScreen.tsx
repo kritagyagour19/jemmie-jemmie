@@ -20,7 +20,13 @@ import { StudioHeader, type StudioStep } from './StudioHeader.tsx'
 import { friendlyErrorMessage, isAbortError } from './studioModel.ts'
 import './studio.css'
 
-export default function StudioScreen({ api, referralUrl, shareRoute }: StudioScreenProps) {
+export default function StudioScreen({
+  api,
+  referralUrl,
+  shareRoute,
+  onJammieClick,
+  createBrandHref,
+}: StudioScreenProps) {
   const shellRef = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const hasNavigatedRef = useRef(false)
@@ -269,9 +275,11 @@ export default function StudioScreen({ api, referralUrl, shareRoute }: StudioScr
                 <TeamInviteView
                   creative={activeShareState.payload.creative}
                   referralUrl={referralUrl}
+                  createBrandHref={createBrandHref}
                   submitting={teamSubmitting}
                   error={teamError}
                   onSubmitEdit={handleTeamSubmit}
+                  onJammieClick={onJammieClick}
                   onStartOwn={handleStartOwnBrand}
                 />
               ) : (
@@ -280,6 +288,8 @@ export default function StudioScreen({ api, referralUrl, shareRoute }: StudioScr
                   edit={activeShareState.payload.edit}
                   sharePath={activeShareState.path}
                   referralUrl={referralUrl}
+                  createBrandHref={createBrandHref}
+                  onJammieClick={onJammieClick}
                   onStartOwn={handleStartOwnBrand}
                 />
               )
@@ -287,6 +297,7 @@ export default function StudioScreen({ api, referralUrl, shareRoute }: StudioScr
               <ShareLoadState
                 loading={activeShareState.status === 'loading'}
                 error={activeShareState.status === 'error' ? activeShareState.message : ''}
+                createBrandHref={createBrandHref}
                 onStartOwn={handleStartOwnBrand}
               />
             )
@@ -338,6 +349,7 @@ export default function StudioScreen({ api, referralUrl, shareRoute }: StudioScr
               onSwitchDirection={(dir) => void handleSwitchDirection(dir)}
               onCreateTeamShare={handleCreateTeamShare}
               onOpenLocalShare={handleOpenLocalShare}
+              onJammieClick={onJammieClick}
               onBack={() => {
                 setShareError('')
                 setCreatorStep('mutate')

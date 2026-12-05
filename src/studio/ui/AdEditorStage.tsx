@@ -24,6 +24,7 @@ export function AdEditorStage({
   onSwitchDirection,
   onCreateTeamShare,
   onOpenLocalShare,
+  onJammieClick,
   onBack,
 }: {
   draft: BrandDraft
@@ -38,6 +39,7 @@ export function AdEditorStage({
   onSwitchDirection: (direction: StudioDirection) => void
   onCreateTeamShare: (payload: SharePayload) => Promise<void>
   onOpenLocalShare?: (route: ShareRoute, payload: SharePayload) => void
+  onJammieClick?: () => void
   onBack: () => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -247,7 +249,7 @@ export function AdEditorStage({
               <span>Caption / Body</span>
               <textarea
                 rows={3}
-                maxLength={220}
+                maxLength={170}
                 value={editedAd.body}
                 onChange={(event) => onAdChange({ ...editedAd, body: event.target.value })}
               />
@@ -355,6 +357,7 @@ export function AdEditorStage({
                 href={referralUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => onJammieClick?.()}
               >
                 <span>Continue to Jammie</span>
                 <span aria-hidden="true" className="st-arrow">↗</span>
