@@ -255,6 +255,16 @@ export function BrandIntakeStage({
           )}
         </div>
       </form>
+
+      <figure className="st-intake-preview">
+        <img
+          src="/jammie-preview.gif"
+          alt="Jammie Brand Mutation Lab preview"
+          width={360}
+          height={203}
+          loading="lazy"
+        />
+      </figure>
     </section>
   )
 }
