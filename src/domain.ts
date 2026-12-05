@@ -180,12 +180,21 @@ export function officialReferralUrl(value?: string) {
 }
 
 export function incomingReferral(url: URL) {
-  const code = url.searchParams.get('ref')
-  return code && /^[0-9a-f]{24}$/.test(code) ? code : null
+  const codes = url.searchParams.getAll('ref')
+  return codes.length === 1 && /^[0-9a-f]{24}$/.test(codes[0]) ? codes[0] : null
 }
 
 export function inviteUrl(page: URL, code: string) {
   const url = new URL(page.pathname, page.origin)
   url.searchParams.set('ref', code)
   return url.href
+}
+
+export function teamInvitation(page: URL, code: string) {
+  const link = inviteUrl(page, code)
+  const title = 'Jammie Brand Mutation Lab'
+  const message = 'Can you beat my three rounds in the ' + title + '?'
+  const whatsapp = new URL('https://wa.me/')
+  whatsapp.searchParams.set('text', message + ' ' + link)
+  return { link, whatsapp: whatsapp.href, shareData: { title, text: message, url: link } }
 }

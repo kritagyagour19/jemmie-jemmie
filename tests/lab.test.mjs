@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   blankProfile, directionKeys, generateMutation, goals, incomingReferral, inviteUrl,
-  officialReferralUrl, rounds, sampleProfile, scoreAnswers, suggestTrait, takeSnapshot, traits,
+  officialReferralUrl, rounds, sampleProfile, scoreAnswers, suggestTrait, takeSnapshot, teamInvitation, traits,
 } from '../src/domain.ts'
 
 test('the three rounds have distinct, explained answers and score from zero to three', () => {
@@ -54,9 +54,22 @@ test('challenge links carry only an opaque code; Jammie links preserve exact tra
   assert.equal(invitation.href, 'https://lab.example/game?ref=' + code)
   assert.equal(incomingReferral(invitation), code)
   assert.equal(incomingReferral(new URL('https://lab.example/?ref=Secret')), null)
+  assert.equal(incomingReferral(new URL(invitation.href + '&ref=' + code)), null)
   const official = 'https://jammie.ai/?utm_source=viralhack&utm_campaign=lab&invite=A%2Bb#endc'
   assert.equal(officialReferralUrl(official), official)
   assert.equal(officialReferralUrl('https://jammie.ai.example/?ref=lab'), null)
   assert.equal(officialReferralUrl('https://user@jammie.ai/'), null)
   assert.equal(officialReferralUrl(undefined), null)
+})
+
+test('WhatsApp and device sharing use the same private, opaque invitation link', () => {
+  const page = new URL('https://lab.example/play?name=Secret&offer=Private#result')
+  const code = '2b0ff32b9dbb410c9499bb23'
+  const invitation = teamInvitation(page, code)
+  const whatsapp = new URL(invitation.whatsapp)
+  assert.equal(invitation.link, 'https://lab.example/play?ref=' + code)
+  assert.equal(invitation.shareData.url, invitation.link)
+  assert.equal(whatsapp.origin, 'https://wa.me')
+  assert.equal(whatsapp.searchParams.get('text'), invitation.shareData.text + ' ' + invitation.link)
+  assert.doesNotMatch(JSON.stringify(invitation), /Secret|Private/)
 })
