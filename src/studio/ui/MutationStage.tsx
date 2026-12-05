@@ -7,10 +7,39 @@ import {
 } from '../contract.ts'
 import { compactTraitKeys, directionMeta, traitLabels } from './studioModel.ts'
 
-const directionSymbols: Record<StudioDirection, string> = {
-  premium: '◇',
-  'new-audience': '◉',
-  playful: '✴',
+function DirectionPreviewIcon({ direction }: { direction: StudioDirection }) {
+  if (direction === 'premium') {
+    return (
+      <svg className="st-dir-svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6">
+        <circle className="st-svg-ring-a" cx="13" cy="14" r="7.5" />
+        <circle className="st-svg-ring-b" cx="19" cy="18" r="7.5" opacity=".72" />
+      </svg>
+    )
+  }
+  if (direction === 'new-audience') {
+    return (
+      <svg className="st-dir-svg" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+        <line x1="16" y1="16" x2="9" y2="9" />
+        <line x1="16" y1="16" x2="23" y2="23" />
+        <line x1="16" y1="16" x2="23" y2="10" opacity=".6" />
+        <circle cx="16" cy="16" r="2.6" fill="currentColor" />
+        <circle className="st-svg-node-a" cx="9" cy="9" r="2.4" />
+        <circle className="st-svg-node-b" cx="23" cy="23" r="2.4" />
+        <circle cx="23" cy="10" r="1.8" opacity=".65" />
+      </svg>
+    )
+  }
+  return (
+    <svg className="st-dir-svg st-svg-spark" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+      <line x1="16" y1="5" x2="16" y2="10" />
+      <line x1="16" y1="22" x2="16" y2="27" />
+      <line x1="5" y1="16" x2="10" y2="16" />
+      <line x1="22" y1="16" x2="27" y2="16" />
+      <line x1="8.5" y1="8.5" x2="12" y2="12" opacity=".7" />
+      <line x1="20" y1="20" x2="23.5" y2="23.5" opacity=".7" />
+      <circle cx="16" cy="16" r="2.2" fill="currentColor" />
+    </svg>
+  )
 }
 
 export function MutationStage({
@@ -139,7 +168,7 @@ export function MutationStage({
               onClick={() => onSelectDirection(direction)}
             >
               <span className="st-dir-symbol" aria-hidden="true">
-                {directionSymbols[direction]}
+                <DirectionPreviewIcon direction={direction} />
               </span>
               <span className="st-dir-copy">
                 <strong>{isBusy ? `Creating ${meta.name}…` : meta.name}</strong>
@@ -155,7 +184,10 @@ export function MutationStage({
 
       {loading && (
         <div className="st-loading-bar" role="status">
-          <span>Creating your ad concept…</span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+            <span className="st-dots" aria-hidden="true"><i /><i /><i /></span>
+            Creating your ad concept…
+          </span>
           <button type="button" className="st-text-btn" onClick={onCancel}>
             Cancel
           </button>

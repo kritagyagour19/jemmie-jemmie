@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import type { BrandInput } from '../contract.ts'
 import { inferBrandNameFromUrl, normalizeBrandUrl, sampleBrands } from './studioModel.ts'
+
+const intakeLoadingSteps = ['Reading site', 'Mapping voice', 'Building angles']
 
 export type IntakeMode = 'url' | 'manual'
 
@@ -34,7 +36,19 @@ export function BrandIntakeStage({
   onCancel: () => void
 }) {
   const [localError, setLocalError] = useState('')
+  const [tickerIndex, setTickerIndex] = useState(0)
   const displayedError = localError || error
+
+  useEffect(() => {
+    if (!loading) {
+      setTickerIndex(0)
+      return
+    }
+    const id = window.setInterval(() => {
+      setTickerIndex((prev) => (prev + 1) % intakeLoadingSteps.length)
+    }, 1200)
+    return () => window.clearInterval(id)
+  }, [loading])
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -222,8 +236,17 @@ export function BrandIntakeStage({
 
         <div className="st-form-actions">
           <button type="submit" className="st-btn st-btn-primary" disabled={loading}>
-            <span>{loading ? 'Analyzing brand…' : 'Continue'}</span>
-            <span aria-hidden="true" className="st-arrow">↗</span>
+            {loading ? (
+              <>
+                <span className="st-dots" aria-hidden="true"><i /><i /><i /></span>
+                <span>{intakeLoadingSteps[tickerIndex]}…</span>
+              </>
+            ) : (
+              <>
+                <span>Continue</span>
+                <span aria-hidden="true" className="st-arrow">↗</span>
+              </>
+            )}
           </button>
           {loading && (
             <button type="button" className="st-btn st-btn-secondary" onClick={onCancel}>
