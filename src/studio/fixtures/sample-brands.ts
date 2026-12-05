@@ -1,0 +1,67 @@
+import type { BrandProfile } from '../contract.ts'
+
+export const sampleBrands: BrandProfile[] = [
+  {
+    name: 'Mosslight Apothecary',
+    offer: 'Small-batch pine resin salves and travel incense tins for trail runners and cabin weekends.',
+    evidence: {
+      detail: 'Product catalog and ingredient notes mention Pacific Northwest pine resin, refillable aluminum tins, and post-hike recovery.',
+      sourceUrl: 'https://mosslight.example/about',
+    },
+    traits: [
+      { key: 'personality', value: 'Grounded, restorative, quietly rugged', basis: 'website' },
+      { key: 'values', value: 'Wild-harvested ingredients and zero single-use plastics', basis: 'website' },
+      { key: 'positioning', value: 'Trail-tested apothecary essentials rather than spa luxury', basis: 'inferred' },
+      { key: 'usp', value: 'Waterless salve sticks poured in pocket-sized refillable tins', basis: 'website' },
+      { key: 'tone', value: 'Calm, sensory, unhurried', basis: 'website' },
+      { key: 'communication', value: 'Short field notes paired with clear ingredient breakdowns', basis: 'inferred' },
+      { key: 'visual', value: 'Deep cedar green, unbleached paper labels, tactile grain', basis: 'website' },
+      { key: 'content', value: 'Trail ritual guides and seasonal botanical dispatches', basis: 'inferred' },
+      { key: 'audience', value: 'Weekend trail runners, campers, and cabin regulars', basis: 'website' },
+      { key: 'needs', value: 'Packable skin recovery that survives cold air and mud', basis: 'inferred' },
+      { key: 'connection', value: 'Feels like stepping inside a warm cedar cabin after rain', basis: 'inferred' },
+      { key: 'ambition', value: 'Become the staple tin in every daypack across regional outfitters', basis: 'inferred' },
+    ],
+  },
+  {
+    name: 'Bramble & Clockwork Precision Horological Restoration Cooperative',
+    offer: 'Heirloom mechanical watch overhauls, custom hairspring regulation, and archival dial conservation.',
+    evidence: {
+      detail: 'Workshop ledger highlights 1940s–1980s chronograph servicing, macro inspection reports, and a 24-month bench warranty.',
+      sourceUrl: 'https://brambleclockwork.example/workshop',
+    },
+    traits: [
+      { key: 'personality', value: 'Meticulous, scholarly, quietly proud', basis: 'website' },
+      { key: 'values', value: 'Preserve original patina and repair rather than replace', basis: 'website' },
+      { key: 'positioning', value: 'Independent guild horology for collectors who reject factory swaps', basis: 'inferred' },
+      { key: 'usp', value: 'Signed macro bench logs documenting every gear and tolerance tested', basis: 'website' },
+      { key: 'tone', value: 'Exact, respectful, jargon-literate without gatekeeping', basis: 'website' },
+      { key: 'communication', value: 'Diagnostic before-and-after notes with clear turnaround windows', basis: 'inferred' },
+      { key: 'visual', value: 'Brass calipers, slate felt mats, crisp serif numerals', basis: 'website' },
+      { key: 'content', value: 'Teardown essays on forgotten movements and family heirlooms', basis: 'inferred' },
+      { key: 'audience', value: 'Vintage timepiece collectors and inheritors of family watches', basis: 'website' },
+      { key: 'needs', value: 'Trustworthy service that keeps original hands and dials intact', basis: 'inferred' },
+      { key: 'connection', value: 'Honors the memory wound into a watch passed down across generations', basis: 'inferred' },
+      { key: 'ambition', value: 'Train a new cohort of bench watchmakers while clearing a global waitlist', basis: 'inferred' },
+    ],
+  },
+  {
+    name: 'Paper Lantern Noodle Bar',
+    offer: 'Late-night hand-pulled broth bowls and house-fermented chili crisp jars for neighborhood walk-ins.',
+    evidence: null,
+    traits: [
+      { key: 'personality', value: 'Warm, nocturnal, bustling', basis: 'user' },
+      { key: 'values', value: 'Scratch stocks simmered overnight and generous late-evening hospitality', basis: 'user' },
+      { key: 'positioning', value: 'A neighborhood third-shift ritual, not a hurried lunch chain', basis: 'inferred' },
+      { key: 'usp', value: 'Open until 2 a.m. with pantry chili crisp jarred from the kitchen wok', basis: 'user' },
+      { key: 'tone', value: 'Inviting, witty, direct', basis: 'user' },
+      { key: 'communication', value: 'Chalkboard specials and punchy counter-side banter', basis: 'inferred' },
+      { key: 'visual', value: 'Amber lantern glow, bold brush ink, steam-warmed ceramic', basis: 'user' },
+      { key: 'content', value: 'Midnight prep reels and neighborhood regular stories', basis: 'inferred' },
+      { key: 'audience', value: 'Hospitality workers, night owls, and nearby apartment neighbors', basis: 'user' },
+      { key: 'needs', value: 'Fast, deeply comforting hot food after normal kitchens close', basis: 'inferred' },
+      { key: 'connection', value: 'Feels like the one lit doorway still glad to see you after midnight', basis: 'inferred' },
+      { key: 'ambition', value: 'Put a jar of house chili crisp on every neighborhood pantry shelf', basis: 'inferred' },
+    ],
+  },
+]
