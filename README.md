@@ -20,3 +20,22 @@ Set `VITE_GA_MEASUREMENT_ID` to a GA4 measurement ID to collect `referral_visit`
 Brand profiles and progress stay in browser storage. The labeled lab templates and Canvas creative run locally; they require no AI or image-service keys.
 
 Design references: [Jammie’s design system](https://design.jammie.ai/) and [the hackathon build kit](https://claude.ai/artifact/BGkCXBVvEQWj3P5FeQtUeA).
+
+## Brand Studio backend
+
+The new studio uses the Gemini API for public-page brand analysis and ad copy. The Vite development server exposes the same endpoints as Vercel Functions. Copy `.env.example` to `.env.local` for local development. For a hosted build, set the keys in Vercel project settings. Keep `GEMINI_API_KEY` and `SUPABASE_SECRET_KEY` server-side.
+
+| Setting | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY` | Gemini website analysis and ad generation |
+| `GEMINI_MODEL` | Optional Gemini model override. Default is `gemini-3.5-flash-lite`. |
+| `SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_SECRET_KEY` | Server-only Supabase secret for sharing and quota checks |
+| `VITE_JAMMIE_REFERRAL_URL` | Team’s tracked Jammie link |
+| `VITE_GA_MEASUREMENT_ID` | Optional analytics measurement ID |
+
+Apply the migration in `supabase/migrations/` to the project first. It sets up server-only share data and quotas. Shared snapshots expire after 30 days. The share endpoints store the ad and approved edit. Website analysis stays out of those snapshots.
+
+`GET /api/studio-health` reports whether generation and sharing settings are present. Test Gemini and Supabase with an actual product URL and a team link before launch. Confirm registration attribution separately with Jammie.
+
+The new UI attaches through the default `StudioScreen` export in `src/studio/ui/StudioScreen.tsx`. It receives the live `StudioApi`, the parsed share route, and the referral settings. The original challenge is accessible at `/lab`.

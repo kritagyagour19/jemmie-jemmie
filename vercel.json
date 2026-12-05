@@ -1,0 +1,22 @@
+{
+  "framework": "vite",
+  "functions": {
+    "api/*.ts": {
+      "maxDuration": 45
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/team/:token",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/compare/:token",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/lab",
+      "destination": "/index.html"
+    }
+  ]
+}

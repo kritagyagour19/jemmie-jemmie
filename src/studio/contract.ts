@@ -61,6 +61,8 @@ export type StudioScreenProps = {
   api: StudioApi
   referralUrl: string | null
   shareRoute: ShareRoute | null
+  onJammieClick?: () => void
+  createBrandHref?: string
 }
 
 const tokenPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
