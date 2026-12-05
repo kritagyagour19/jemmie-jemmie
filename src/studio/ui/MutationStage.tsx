@@ -49,17 +49,17 @@ export function MutationStage({
       <div className="st-stage-head">
         <p className="st-eyebrow">
           <span className="st-signal" aria-hidden="true" />
-          step 2 · brand dna &amp; mutation
+          step 2 · pick a direction
         </p>
         <h1 id="st-mutate-title" data-stage-title tabIndex={-1}>
-          Pick how to flip <em>{brand.name}</em>.
+          Choose a direction for <em>{brand.name}</em>.
         </h1>
         <p className="st-lead">{brand.offer}</p>
       </div>
 
       <div className="st-panel st-dna-panel">
         <div className="st-dna-head">
-          <h2>Extracted Brand DNA</h2>
+          <h2>Brand Profile</h2>
           {brand.evidence ? (
             <a
               className="st-source-link"
@@ -90,14 +90,14 @@ export function MutationStage({
           </dl>
         ) : (
           <p className="st-hint">
-            Manual brief — pick a direction below right away, or expand the 12 parameters to steer the AI.
+            Quick brief — pick a direction below, or fine-tune the brand details first.
           </p>
         )}
 
         <details className="st-details">
-          <summary>Tune all 12 Brand DNA parameters (optional)</summary>
+          <summary>Fine-tune brand details (optional)</summary>
           <p className="st-hint">
-            Any edit you make here updates the AI mutation before generating your Instagram ad.
+            Edits here will shape your ad concept before it's generated.
           </p>
           <div className="st-trait-editor">
             {allTraitRows.map((trait) => (
@@ -142,8 +142,7 @@ export function MutationStage({
                 {directionSymbols[direction]}
               </span>
               <span className="st-dir-copy">
-                <span className="st-dir-tag">{meta.tag}</span>
-                <strong>{isBusy ? `Mutating ${meta.name}…` : meta.name}</strong>
+                <strong>{isBusy ? `Creating ${meta.name}…` : meta.name}</strong>
                 <small>{meta.summary}</small>
               </span>
               <span className="st-arrow" aria-hidden="true">
@@ -156,7 +155,7 @@ export function MutationStage({
 
       {loading && (
         <div className="st-loading-bar" role="status">
-          <span>Generating your Instagram draft…</span>
+          <span>Creating your ad concept…</span>
           <button type="button" className="st-text-btn" onClick={onCancel}>
             Cancel
           </button>

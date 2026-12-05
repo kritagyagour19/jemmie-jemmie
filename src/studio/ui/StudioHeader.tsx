@@ -17,14 +17,27 @@ export function StudioHeader({
 }) {
   const activeIndex = creatorSteps.findIndex((item) => item.id === step)
 
+  const identityContent = (
+    <>
+      <img
+        className="st-logo-mark"
+        src="/jammie-logo.jpg"
+        alt=""
+        width={34}
+        height={34}
+      />
+      <span className="st-wordmark">
+        jammie<span>.</span>
+      </span>
+      <span className="st-identity-label">brand studio</span>
+    </>
+  )
+
   return (
     <header className="st-header">
       {homeHref && (step === 'team' || step === 'compare') ? (
         <a className="st-identity st-identity-link" href={homeHref} aria-label="Jammie Brand Studio home">
-          <span className="st-wordmark">
-            jammie<span>.</span>
-          </span>
-          <span className="st-identity-label">brand studio</span>
+          {identityContent}
         </a>
       ) : (
         <button
@@ -33,10 +46,7 @@ export function StudioHeader({
           onClick={onGoHome}
           aria-label="Jammie Brand Studio home"
         >
-          <span className="st-wordmark">
-            jammie<span>.</span>
-          </span>
-          <span className="st-identity-label">brand studio</span>
+          {identityContent}
         </button>
       )}
       {step === 'team' || step === 'compare' ? (

@@ -91,13 +91,13 @@ export function BrandIntakeStage({
       <div className="st-stage-head">
         <p className="st-eyebrow">
           <span className="st-signal" aria-hidden="true" />
-          step 1 · brand intake
+          step 1 · add your brand
         </p>
         <h1 id="st-intake-title" data-stage-title tabIndex={-1}>
-          Drop your brand. <em>Mutate the ad.</em>
+          Drop your brand. <em>Mutate the concept.</em>
         </h1>
         <p className="st-lead">
-          Paste your website or type one line. We pull your brand DNA, build an Instagram ad, and let your team challenge it.
+          Drop a link or write a quick line. We'll map out your brand, draft an ad concept, and let your team weigh in.
         </p>
       </div>
 
@@ -130,7 +130,7 @@ export function BrandIntakeStage({
 
       <form className="st-panel st-form" onSubmit={handleSubmit} noValidate>
         <div className="st-samples">
-          <span className="st-samples-label">Quick manual demos:</span>
+          <span className="st-samples-label">Quick demos:</span>
           <div className="st-chip-row">
             {sampleBrands.map((sample) => (
               <button
@@ -222,7 +222,7 @@ export function BrandIntakeStage({
 
         <div className="st-form-actions">
           <button type="submit" className="st-btn st-btn-primary" disabled={loading}>
-            <span>{loading ? 'Reading brand signals…' : 'Extract Brand DNA'}</span>
+            <span>{loading ? 'Analyzing brand…' : 'Continue'}</span>
             <span aria-hidden="true" className="st-arrow">↗</span>
           </button>
           {loading && (

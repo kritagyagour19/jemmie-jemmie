@@ -102,6 +102,24 @@
   min-height: 44px;
 }
 
+.st-logo-mark {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1.5px solid rgba(255, 244, 226, .22);
+  box-shadow: 0 4px 14px rgba(215, 25, 33, .28);
+  transform: rotate(-6deg);
+  transition: transform 220ms cubic-bezier(.22, 1, .36, 1), box-shadow 220ms ease;
+}
+
+.st-identity-link:hover .st-logo-mark,
+.st-identity-link:focus-visible .st-logo-mark {
+  transform: rotate(4deg) scale(1.08);
+  box-shadow: 0 6px 18px rgba(255, 107, 117, .38);
+}
+
 .st-wordmark {
   flex-shrink: 0;
   font: 900 clamp(2rem, 6.5vw, 2.5rem)/.85 var(--st-display);

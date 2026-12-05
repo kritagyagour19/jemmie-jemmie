@@ -86,22 +86,22 @@ export const compactTraitKeys: TraitKey[] = ['positioning', 'usp', 'audience', '
 
 export const sampleBrands: Array<{ label: string; url: string; name: string; offer: string }> = [
   {
-    label: 'Pocket Orbit',
-    url: 'https://pocketorbit.example',
-    name: 'Pocket Orbit',
-    offer: 'Refillable pocket notebooks built for messy sketches on the move.',
+    label: 'Amazon',
+    url: 'https://amazon.com',
+    name: 'Amazon',
+    offer: 'Everything store with fast delivery, cloud infrastructure, and everyday essentials.',
   },
   {
-    label: 'Night Bell Decaf',
-    url: 'https://nightbell.example',
-    name: 'Night Bell',
-    offer: 'Small-batch decaf pour-over bags for builders working past midnight.',
+    label: 'Facebook',
+    url: 'https://facebook.com',
+    name: 'Facebook',
+    offer: 'Social network connecting people, communities, and local marketplaces worldwide.',
   },
   {
-    label: 'Moss & Steel',
-    url: 'https://mossandsteel.example',
-    name: 'Moss & Steel',
-    offer: 'Self-watering terracotta desk planters for windowless home offices.',
+    label: 'upGrad',
+    url: 'https://upgrad.com',
+    name: 'upGrad',
+    offer: 'Online higher education and career upskilling programs built for working professionals.',
   },
 ]
 
@@ -254,7 +254,14 @@ export function createMockStudioApi(options?: { delayMs?: number; initialShares?
         if (/blocked|unreadable|fail/i.test(normalized)) {
           throw new StudioApiError('BRAND_UNREADABLE', 'Unable to fetch site content.')
         }
-        const matched = sampleBrands.find((sample) => normalized.includes(new URL(sample.url).hostname))
+        const matched =
+          sampleBrands.find((sample) => normalized.includes(new URL(sample.url).hostname)) ??
+          (normalized.includes('pocketorbit.example')
+            ? {
+                name: 'Pocket Orbit',
+                offer: 'Refillable pocket notebooks built for messy sketches on the move.',
+              }
+            : undefined)
         const name = matched?.name ?? (inferBrandNameFromUrl(normalized) || 'Studio Brand')
         const offer = matched?.offer ?? `Thoughtfully engineered products and customer experiences from ${new URL(normalized).hostname.replace(/^www\./, '')}.`
         return {

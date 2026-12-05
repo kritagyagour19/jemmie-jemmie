@@ -245,7 +245,7 @@ export function drawAdPoster(
   ctx.fillStyle = meta.accent
   ctx.textAlign = 'right'
   ctx.font = `600 20px ${MONO_FONT}`
-  ctx.fillText(badgeLabel ? `${meta.tag} · ${badgeLabel.toUpperCase()}` : meta.tag, POSTER_W - 78, 86)
+  ctx.fillText(badgeLabel ? badgeLabel.toUpperCase() : meta.name.toUpperCase(), POSTER_W - 78, 86)
   ctx.textAlign = 'left'
 
   const brandBlock = layoutBlock(ctx, safeName, 580, 42, 24, 2, 700, BODY_FONT, 1.15)
