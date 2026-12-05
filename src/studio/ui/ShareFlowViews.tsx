@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import type { SharePayload, SharedCreative, TeamEdit } from '../contract.ts'
 import { AdPoster } from './AdPoster.tsx'
-import { buildWhatsappHref, directionMeta } from './studioModel.ts'
+import { buildLinkedinShareHref, buildWhatsappHref, directionMeta } from './studioModel.ts'
 
 export function TeamInviteView({
   creative,
@@ -41,6 +41,18 @@ export function TeamInviteView({
 
   return (
     <section className="st-wide" aria-labelledby="st-team-title">
+      <div className="st-nav-row">
+        {createBrandHref ? (
+          <a className="st-text-btn st-back" href={createBrandHref}>
+            ← mutate your own brand
+          </a>
+        ) : (
+          <button type="button" className="st-text-btn st-back" onClick={onStartOwn}>
+            ← mutate your own brand
+          </button>
+        )}
+      </div>
+
       <div className="st-stage-head">
         <p className="st-eyebrow">
           <span className="st-signal" aria-hidden="true" />
@@ -120,17 +132,8 @@ export function TeamInviteView({
             </button>
           </form>
 
-          <div className="st-panel st-secondary-cta">
-            {createBrandHref ? (
-              <a className="st-text-btn" href={createBrandHref}>
-                Or mutate a different brand from scratch →
-              </a>
-            ) : (
-              <button type="button" className="st-text-btn" onClick={onStartOwn}>
-                Or mutate a different brand from scratch →
-              </button>
-            )}
-            {referralUrl && (
+          {referralUrl && (
+            <div className="st-panel st-secondary-cta">
               <a
                 className="st-text-btn"
                 href={referralUrl}
@@ -140,8 +143,8 @@ export function TeamInviteView({
               >
                 Explore Jammie waitlist ↗
               </a>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </section>
@@ -154,6 +157,7 @@ export function ComparisonView({
   sharePath,
   referralUrl,
   createBrandHref,
+  onBackToTeam,
   onJammieClick,
   onStartOwn,
 }: {
@@ -162,10 +166,12 @@ export function ComparisonView({
   sharePath: string | null
   referralUrl: string | null
   createBrandHref?: string
+  onBackToTeam?: () => void
   onJammieClick?: () => void
   onStartOwn: () => void
 }) {
   const [previewSide, setPreviewSide] = useState<'ai' | 'team'>('team')
+  const [winner, setWinner] = useState<'ai' | 'team' | null>(null)
   const [feedback, setFeedback] = useState('')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const linkInputRef = useRef<HTMLInputElement>(null)
@@ -174,10 +180,14 @@ export function ComparisonView({
   const activeAd =
     previewSide === 'team' ? { ...creative.ad, headline: edit.headline } : creative.ad
   const compareUrl = sharePath ? new URL(sharePath, location.origin).href : location.href
-  const whatsappHref = buildWhatsappHref(
-    `AI Draft vs. Team Edit for ${creative.brandName} — which headline wins?`,
-    compareUrl,
-  )
+  const winnerText =
+    winner === 'team'
+      ? `Team Edit beat AI on ${creative.brandName}`
+      : winner === 'ai'
+        ? `AI Draft beat the Team Edit on ${creative.brandName}`
+        : `AI Draft vs. Team Edit for ${creative.brandName}`
+  const whatsappHref = buildWhatsappHref(`${winnerText} — which headline wins?`, compareUrl)
+  const linkedinHref = buildLinkedinShareHref(compareUrl)
 
   function downloadActivePng() {
     const canvas = canvasRef.current
@@ -209,6 +219,31 @@ export function ComparisonView({
 
   return (
     <section className="st-wide" aria-labelledby="st-compare-title">
+      <div className="st-nav-row">
+        {onBackToTeam ? (
+          <button type="button" className="st-text-btn st-back" onClick={onBackToTeam}>
+            ← back to team edit
+          </button>
+        ) : createBrandHref ? (
+          <a className="st-text-btn st-back" href={createBrandHref}>
+            ← back to brand studio
+          </a>
+        ) : (
+          <button type="button" className="st-text-btn st-back" onClick={onStartOwn}>
+            ← back to brand studio
+          </button>
+        )}
+        {createBrandHref ? (
+          <a className="st-text-btn st-back" href={createBrandHref}>
+            try your own brand →
+          </a>
+        ) : (
+          <button type="button" className="st-text-btn st-back" onClick={onStartOwn}>
+            try your own brand →
+          </button>
+        )}
+      </div>
+
       <div className="st-stage-head">
         <p className="st-eyebrow st-eyebrow-cherry">
           <span className="st-signal st-signal-cherry" aria-hidden="true" />
@@ -218,29 +253,62 @@ export function ComparisonView({
           AI vs. Team on <em>{creative.brandName}</em>
         </h1>
         <p className="st-lead">
-          Same brief, two hooks. Share this matchup with your team or launch your own brand mutation.
+          Same brief, two hooks. Pick the winner, download the 1080 × 1350 card, or run your own brand.
         </p>
       </div>
 
       <div className="st-compare-grid">
-        <article className="st-panel st-compare-card">
+        <article className={`st-panel st-compare-card ${winner === 'ai' ? 'is-picked' : ''}`}>
           <div className="st-compare-label">
             <span className="st-eyebrow">ai draft</span>
             <span className="st-basis is-inferred">generated first</span>
           </div>
           <h2>{creative.ad.headline}</h2>
           <p className="st-muted">{creative.ad.body}</p>
-          <span className="st-cta-pill-tag">{creative.ad.cta}</span>
+          <div className="st-compare-foot">
+            <span className="st-cta-pill-tag">{creative.ad.cta}</span>
+            <button
+              type="button"
+              className={`st-chip ${winner === 'ai' ? 'is-selected' : ''}`}
+              aria-pressed={winner === 'ai'}
+              onClick={() => {
+                setWinner('ai')
+                setPreviewSide('ai')
+              }}
+            >
+              {winner === 'ai' ? '✓ Picked AI Draft' : 'Pick AI Draft'}
+            </button>
+          </div>
         </article>
 
-        <article className="st-panel st-compare-card is-team-win">
+        <article className={`st-panel st-compare-card is-team-win ${winner === 'team' ? 'is-picked' : ''}`}>
           <div className="st-compare-label">
             <span className="st-eyebrow st-eyebrow-cherry">team edit</span>
             <span className="st-basis is-user">human counter-hook</span>
           </div>
           <h2>{edit.headline}</h2>
-          <p className="st-eyebrow">why the team changed it</p>
-          <p>{edit.why}</p>
+          {edit.why ? (
+            <>
+              <p className="st-eyebrow">why the team changed it</p>
+              <p>{edit.why}</p>
+            </>
+          ) : (
+            <p className="st-muted">{creative.ad.body}</p>
+          )}
+          <div className="st-compare-foot">
+            <span className="st-cta-pill-tag">{creative.ad.cta}</span>
+            <button
+              type="button"
+              className={`st-chip ${winner === 'team' ? 'is-selected' : ''}`}
+              aria-pressed={winner === 'team'}
+              onClick={() => {
+                setWinner('team')
+                setPreviewSide('team')
+              }}
+            >
+              {winner === 'team' ? '✓ Picked Team Edit' : 'Pick Team Edit'}
+            </button>
+          </div>
         </article>
       </div>
 
@@ -298,12 +366,21 @@ export function ComparisonView({
             </label>
             <div className="st-share-buttons">
               <a
-                className="st-btn st-btn-secondary"
+                className="st-btn st-btn-primary"
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
               >
                 <span>Share on WhatsApp</span>
+                <span aria-hidden="true" className="st-arrow">↗</span>
+              </a>
+              <a
+                className="st-btn st-btn-secondary"
+                href={linkedinHref}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span>Share on LinkedIn</span>
                 <span aria-hidden="true" className="st-arrow">↗</span>
               </a>
               <button type="button" className="st-btn st-btn-secondary" onClick={() => void copyComparisonLink()}>
@@ -323,12 +400,12 @@ export function ComparisonView({
               Drop any brand URL or offer, mutate the ad direction, and challenge your team.
             </p>
             {createBrandHref ? (
-              <a className="st-btn st-btn-primary" href={createBrandHref}>
+              <a className="st-btn st-btn-secondary" href={createBrandHref}>
                 <span>Mutate my brand</span>
                 <span aria-hidden="true" className="st-arrow">↗</span>
               </a>
             ) : (
-              <button type="button" className="st-btn st-btn-primary" onClick={onStartOwn}>
+              <button type="button" className="st-btn st-btn-secondary" onClick={onStartOwn}>
                 <span>Mutate my brand</span>
                 <span aria-hidden="true" className="st-arrow">↗</span>
               </button>

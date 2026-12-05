@@ -93,6 +93,15 @@
   min-width: 0;
 }
 
+.st-identity-link {
+  background: transparent;
+  border: 0;
+  padding: 4px 2px;
+  border-radius: 10px;
+  text-decoration: none;
+  min-height: 44px;
+}
+
 .st-wordmark {
   flex-shrink: 0;
   font: 900 clamp(2rem, 6.5vw, 2.5rem)/.85 var(--st-display);
@@ -454,9 +463,45 @@
   text-decoration: underline;
 }
 
+.st-nav-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 6px;
+}
+
 .st-back {
-  margin: -6px 0 8px -6px;
+  margin: -6px 0 4px -6px;
   color: var(--st-muted);
+}
+
+.st-back:hover {
+  color: var(--st-text);
+}
+
+.st-field-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.st-inline-clear {
+  border: 0;
+  background: transparent;
+  color: var(--st-cyan);
+  font-size: .82rem;
+  font-weight: 700;
+  padding: 8px 10px;
+  border-radius: 8px;
+  min-height: 44px;
+  margin-block: -8px;
+}
+
+.st-inline-clear:hover {
+  text-decoration: underline;
 }
 
 .st-dna-panel {
@@ -710,9 +755,22 @@
   align-content: start;
 }
 
+.st-compare-card.is-picked {
+  border-color: var(--st-cyan);
+  box-shadow: 0 0 0 1px rgba(164, 248, 235, .35);
+}
+
+.st-compare-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
 .st-cta-pill-tag {
   justify-self: start;
-  margin-top: 4px;
   padding: 5px 12px;
   border-radius: 999px;
   border: 1px solid var(--st-line);

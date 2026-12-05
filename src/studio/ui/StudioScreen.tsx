@@ -30,6 +30,7 @@ export default function StudioScreen({
   const shellRef = useRef<HTMLDivElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const hasNavigatedRef = useRef(false)
+  const fromPopStateRef = useRef(false)
 
   // Intake state
   const [intakeMode, setIntakeMode] = useState<IntakeMode>('url')
@@ -57,6 +58,7 @@ export default function StudioScreen({
 
   // Shared route state (/team/:token or /compare/:token)
   const [overrideShare, setOverrideShare] = useState<ResolvedShareState | null>(null)
+  const [previousShare, setPreviousShare] = useState<ResolvedShareState | null>(null)
   const [routeShare, setRouteShare] = useState<ResolvedShareState | null>(null)
   const [dismissedRouteKey, setDismissedRouteKey] = useState<string | null>(null)
   const [teamSubmitting, setTeamSubmitting] = useState(false)
@@ -67,6 +69,7 @@ export default function StudioScreen({
 
   useEffect(() => {
     setOverrideShare(null)
+    setPreviousShare(null)
     setTeamError('')
     if (!shareRoute) {
       setRouteShare(null)
@@ -104,14 +107,49 @@ export default function StudioScreen({
     }
   }
 
+  // Keep browser Back/Forward aligned with in-app studio steps
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    function onPopState(event: PopStateEvent) {
+      const state = event.state as { studioStep?: StudioStep } | null
+      if (!state?.studioStep) return
+      fromPopStateRef.current = true
+      if (state.studioStep === 'team' && previousShare) {
+        setOverrideShare(previousShare)
+        return
+      }
+      if (state.studioStep === 'intake') {
+        setOverrideShare(null)
+        setCreatorStep('intake')
+      } else if (state.studioStep === 'mutate' && brand) {
+        setOverrideShare(null)
+        setCreatorStep('mutate')
+      } else if (state.studioStep === 'editor' && draft) {
+        setOverrideShare(null)
+        setCreatorStep('editor')
+      }
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [brand, draft, previousShare])
+
   useEffect(() => {
     if (!hasNavigatedRef.current) {
       hasNavigatedRef.current = true
+      if (typeof window !== 'undefined' && !window.history.state?.studioStep) {
+        window.history.replaceState({ studioStep: activeStep }, '')
+      }
       return
     }
+    if (!fromPopStateRef.current && typeof window !== 'undefined') {
+      const nextUrl =
+        activeShareState?.status === 'ready' && activeShareState.path ? activeShareState.path : undefined
+      window.history.pushState({ studioStep: activeStep }, '', nextUrl)
+    }
+    fromPopStateRef.current = false
     if (typeof window !== 'undefined') window.scrollTo(0, 0)
     shellRef.current?.querySelector<HTMLElement>('[data-stage-title]')?.focus({ preventScroll: true })
-  }, [activeStep])
+  }, [activeStep, activeShareState?.status === 'ready' ? activeShareState.path : null])
 
   function startAbortableRequest(): AbortController {
     abortRef.current?.abort()
@@ -208,6 +246,13 @@ export default function StudioScreen({
     }
   }
 
+  function handleAdChange(next: AdCopy) {
+    setEditedAd(next)
+    // Invalidate any previously created team share link so stale copy is never shared
+    if (sharePath) setSharePath(null)
+    if (shareError) setShareError('')
+  }
+
   async function handleCreateTeamShare(payload: SharePayload) {
     const controller = startAbortableRequest()
     setSharingBusy(true)
@@ -227,7 +272,9 @@ export default function StudioScreen({
 
   function handleOpenLocalShare(route: ShareRoute, payload: SharePayload) {
     setTeamError('')
-    setOverrideShare({ status: 'ready', payload, path: studioSharePath(route) })
+    const nextState: ResolvedShareState = { status: 'ready', payload, path: studioSharePath(route) }
+    setPreviousShare(null)
+    setOverrideShare(nextState)
   }
 
   async function handleTeamSubmit(edit: TeamEdit) {
@@ -243,6 +290,7 @@ export default function StudioScreen({
     try {
       const { path } = await api.createShare(comparisonPayload, controller.signal)
       if (controller.signal.aborted) return
+      setPreviousShare(activeShareState)
       setOverrideShare({ status: 'ready', payload: comparisonPayload, path })
     } catch (err) {
       if (controller.signal.aborted || isAbortError(err)) return
@@ -253,9 +301,15 @@ export default function StudioScreen({
     }
   }
 
+  function handleBackToTeam() {
+    if (!previousShare) return
+    setOverrideShare(previousShare)
+  }
+
   function handleStartOwnBrand() {
     abortRef.current?.abort()
     setOverrideShare(null)
+    setPreviousShare(null)
     if (routeKey) setDismissedRouteKey(routeKey)
     setCreatorStep('intake')
     setIntakeError('')
@@ -268,7 +322,7 @@ export default function StudioScreen({
   return (
     <div ref={shellRef} className="st-root">
       <div className="st-shell">
-        <StudioHeader step={activeStep} />
+        <StudioHeader step={activeStep} homeHref={createBrandHref} onGoHome={handleStartOwnBrand} />
         <main id="studio-main" className="st-main">
           {activeShareState ? (
             activeShareState.status === 'ready' ? (
@@ -290,6 +344,7 @@ export default function StudioScreen({
                   sharePath={activeShareState.path}
                   referralUrl={referralUrl}
                   createBrandHref={createBrandHref}
+                  onBackToTeam={previousShare ? handleBackToTeam : undefined}
                   onJammieClick={onJammieClick}
                   onStartOwn={handleStartOwnBrand}
                 />
@@ -345,8 +400,11 @@ export default function StudioScreen({
               shareError={shareError}
               sharePath={sharePath}
               switchingDirection={switchingDirection}
-              onAdChange={setEditedAd}
-              onResetAd={() => setEditedAd({ ...draft.ad })}
+              onAdChange={handleAdChange}
+              onResetAd={() => {
+                setEditedAd({ ...draft.ad })
+                setSharePath(null)
+              }}
               onSwitchDirection={(dir) => void handleSwitchDirection(dir)}
               onCreateTeamShare={handleCreateTeamShare}
               onOpenLocalShare={handleOpenLocalShare}
@@ -355,6 +413,7 @@ export default function StudioScreen({
                 setShareError('')
                 setCreatorStep('mutate')
               }}
+              onStartOver={handleStartOwnBrand}
             />
           ) : (
             <BrandIntakeStage

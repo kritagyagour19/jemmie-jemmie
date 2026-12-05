@@ -9,7 +9,7 @@ import {
   type StudioDirection,
 } from '../contract.ts'
 import { AdPoster } from './AdPoster.tsx'
-import { buildWhatsappHref, directionMeta, isAdCopyValid } from './studioModel.ts'
+import { buildLinkedinShareHref, buildWhatsappHref, directionMeta, isAdCopyValid } from './studioModel.ts'
 
 export function AdEditorStage({
   draft,
@@ -26,6 +26,7 @@ export function AdEditorStage({
   onOpenLocalShare,
   onJammieClick,
   onBack,
+  onStartOver,
 }: {
   draft: BrandDraft
   editedAd: AdCopy
@@ -41,6 +42,7 @@ export function AdEditorStage({
   onOpenLocalShare?: (route: ShareRoute, payload: SharePayload) => void
   onJammieClick?: () => void
   onBack: () => void
+  onStartOver: () => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const linkInputRef = useRef<HTMLInputElement>(null)
@@ -66,6 +68,7 @@ export function AdEditorStage({
         fullShareUrl,
       )
     : null
+  const linkedinUrl = fullShareUrl ? buildLinkedinShareHref(fullShareUrl) : null
 
   function handleBlobReady(blob: Blob) {
     const slug =
@@ -92,6 +95,16 @@ export function AdEditorStage({
     } finally {
       anchor.remove()
       if (objectUrl) setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+    }
+  }
+
+  async function copyCaption() {
+    const caption = `${editedAd.headline}\n\n${editedAd.body}\n\n${editedAd.cta}`
+    try {
+      await navigator.clipboard.writeText(caption)
+      setFeedback('Ad caption copied.')
+    } catch {
+      setFeedback('Could not copy caption automatically.')
     }
   }
 
@@ -130,7 +143,7 @@ export function AdEditorStage({
         try {
           await navigator.share({
             title: `${draft.brand.name} · AI Ad Challenge`,
-            text: `Gave AI 10s on ${draft.brand.name}. Can you beat this hook?`,
+            text: `Gave AI 10s on ${draft.brand.name}. Think you can beat this hook?`,
             url: fullShareUrl,
           })
           return
@@ -153,9 +166,14 @@ export function AdEditorStage({
 
   return (
     <section className="st-wide" aria-labelledby="st-reveal-title">
-      <button type="button" className="st-text-btn st-back" onClick={onBack}>
-        ← switch direction
-      </button>
+      <div className="st-nav-row">
+        <button type="button" className="st-text-btn st-back" onClick={onBack}>
+          ← switch direction
+        </button>
+        <button type="button" className="st-text-btn st-back" onClick={onStartOver}>
+          new brand →
+        </button>
+      </div>
 
       <div className="st-stage-head">
         <p className="st-eyebrow st-eyebrow-cherry">
@@ -214,6 +232,9 @@ export function AdEditorStage({
             <button type="button" className="st-btn st-btn-secondary" onClick={downloadPng}>
               <span>Download PNG</span>
               <span aria-hidden="true">↓</span>
+            </button>
+            <button type="button" className="st-btn st-btn-secondary" onClick={() => void copyCaption()}>
+              <span>Copy caption</span>
             </button>
             {canDeviceShare && (
               <button type="button" className="st-btn st-btn-secondary" onClick={() => void nativeShareCard()}>
@@ -319,6 +340,17 @@ export function AdEditorStage({
                       rel="noopener noreferrer"
                     >
                       <span>Invite on WhatsApp</span>
+                      <span aria-hidden="true" className="st-arrow">↗</span>
+                    </a>
+                  )}
+                  {linkedinUrl && (
+                    <a
+                      className="st-btn st-btn-secondary"
+                      href={linkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span>Share on LinkedIn</span>
                       <span aria-hidden="true" className="st-arrow">↗</span>
                     </a>
                   )}

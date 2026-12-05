@@ -67,6 +67,16 @@ export function BrandIntakeStage({
     onModeChange('manual')
   }
 
+  function clearInput() {
+    setLocalError('')
+    if (mode === 'url') {
+      onUrlChange('')
+    } else {
+      onNameChange('')
+      onOfferChange('')
+    }
+  }
+
   function switchToManualWithGuess() {
     setLocalError('')
     const guessed = inferBrandNameFromUrl(urlValue)
@@ -120,7 +130,7 @@ export function BrandIntakeStage({
 
       <form className="st-panel st-form" onSubmit={handleSubmit} noValidate>
         <div className="st-samples">
-          <span className="st-samples-label">Try a sample:</span>
+          <span className="st-samples-label">Quick manual demos:</span>
           <div className="st-chip-row">
             {sampleBrands.map((sample) => (
               <button
@@ -137,12 +147,19 @@ export function BrandIntakeStage({
 
         {mode === 'url' ? (
           <label className="st-field">
-            <span>Brand website URL</span>
+            <span className="st-field-row">
+              <span>Brand website URL</span>
+              {urlValue && !loading && (
+                <button type="button" className="st-inline-clear" onClick={clearInput}>
+                  Clear
+                </button>
+              )}
+            </span>
             <input
               type="url"
               inputMode="url"
               autoComplete="url"
-              placeholder="https://yourbrand.com"
+              placeholder="https://jammie.ai"
               value={urlValue}
               disabled={loading}
               onChange={(event) => {
@@ -150,12 +167,19 @@ export function BrandIntakeStage({
                 onUrlChange(event.target.value)
               }}
             />
-            <span className="st-hint">We only read public storefront signals and never store private uploads.</span>
+            <span className="st-hint">Paste any public HTTPS storefront or landing page (e.g. jammie.ai).</span>
           </label>
         ) : (
           <div className="st-stack">
             <label className="st-field">
-              <span>Brand or creator name</span>
+              <span className="st-field-row">
+                <span>Brand or creator name</span>
+                {(nameValue || offerValue) && !loading && (
+                  <button type="button" className="st-inline-clear" onClick={clearInput}>
+                    Clear
+                  </button>
+                )}
+              </span>
               <input
                 type="text"
                 maxLength={48}

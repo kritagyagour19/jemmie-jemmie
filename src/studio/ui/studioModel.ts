@@ -181,6 +181,10 @@ export function buildWhatsappHref(text: string, url: string): string {
   return 'https://wa.me/?text=' + encodeURIComponent(`${text} ${url}`.trim())
 }
 
+export function buildLinkedinShareHref(url: string): string {
+  return 'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(url)
+}
+
 export function isAdCopyValid(ad: AdCopy): boolean {
   return ad.headline.trim().length > 0 && ad.body.trim().length > 0 && ad.cta.trim().length > 0
 }

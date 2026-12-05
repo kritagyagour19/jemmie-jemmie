@@ -6,17 +6,39 @@ const creatorSteps: Array<{ id: 'intake' | 'mutate' | 'editor'; label: string }>
   { id: 'editor', label: 'ad & share' },
 ]
 
-export function StudioHeader({ step }: { step: StudioStep }) {
+export function StudioHeader({
+  step,
+  homeHref,
+  onGoHome,
+}: {
+  step: StudioStep
+  homeHref?: string
+  onGoHome: () => void
+}) {
   const activeIndex = creatorSteps.findIndex((item) => item.id === step)
 
   return (
     <header className="st-header">
-      <div className="st-identity">
-        <span className="st-wordmark">
-          jammie<span>.</span>
-        </span>
-        <span className="st-identity-label">brand studio</span>
-      </div>
+      {homeHref && (step === 'team' || step === 'compare') ? (
+        <a className="st-identity st-identity-link" href={homeHref} aria-label="Jammie Brand Studio home">
+          <span className="st-wordmark">
+            jammie<span>.</span>
+          </span>
+          <span className="st-identity-label">brand studio</span>
+        </a>
+      ) : (
+        <button
+          type="button"
+          className="st-identity st-identity-link"
+          onClick={onGoHome}
+          aria-label="Jammie Brand Studio home"
+        >
+          <span className="st-wordmark">
+            jammie<span>.</span>
+          </span>
+          <span className="st-identity-label">brand studio</span>
+        </button>
+      )}
       {step === 'team' || step === 'compare' ? (
         <span className="st-mode-pill">
           <span className="st-signal" aria-hidden="true" />
