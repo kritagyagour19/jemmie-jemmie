@@ -1,5 +1,6 @@
 import {
   studioDirections,
+  traitKeys,
   type BrandProfile,
   type StudioDirection,
   type TraitKey,
@@ -34,8 +35,10 @@ export function MutationStage({
   const traitMap = new Map(brand.traits.map((trait) => [trait.key, trait]))
   const compactList = compactTraitKeys
     .map((key) => traitMap.get(key))
-    .filter((item): item is NonNullable<typeof item> => Boolean(item))
-  const remainingList = brand.traits.filter((trait) => !compactTraitKeys.includes(trait.key))
+    .filter((item): item is NonNullable<typeof item> => Boolean(item && item.value.trim()))
+  const allTraitRows = traitKeys.map(
+    (key) => traitMap.get(key) ?? { key, value: '', basis: 'user' as const },
+  )
 
   return (
     <section className="st-narrow" aria-labelledby="st-mutate-title">
@@ -73,17 +76,23 @@ export function MutationStage({
         </div>
         {brand.evidence && <p className="st-evidence">{brand.evidence.detail}</p>}
 
-        <dl className="st-trait-summary">
-          {compactList.map((trait) => (
-            <div key={trait.key} className="st-trait-card">
-              <dt>
-                <span>{traitLabels[trait.key]}</span>
-                <span className={'st-basis is-' + trait.basis}>{trait.basis}</span>
-              </dt>
-              <dd>{trait.value}</dd>
-            </div>
-          ))}
-        </dl>
+        {compactList.length > 0 ? (
+          <dl className="st-trait-summary">
+            {compactList.map((trait) => (
+              <div key={trait.key} className="st-trait-card">
+                <dt>
+                  <span>{traitLabels[trait.key]}</span>
+                  <span className={'st-basis is-' + trait.basis}>{trait.basis}</span>
+                </dt>
+                <dd>{trait.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="st-hint">
+            Manual brief — pick a direction below right away, or expand the 12 parameters to steer the AI.
+          </p>
+        )}
 
         <details className="st-details">
           <summary>Tune all 12 Brand DNA parameters (optional)</summary>
@@ -91,7 +100,7 @@ export function MutationStage({
             Any edit you make here updates the AI mutation before generating your Instagram ad.
           </p>
           <div className="st-trait-editor">
-            {brand.traits.map((trait) => (
+            {allTraitRows.map((trait) => (
               <label key={trait.key} className="st-trait-input">
                 <span className="st-trait-label-row">
                   <span>{traitLabels[trait.key]}</span>
@@ -99,16 +108,14 @@ export function MutationStage({
                 </span>
                 <input
                   type="text"
-                  maxLength={140}
+                  maxLength={180}
+                  placeholder="Optional — leave blank to let AI infer"
                   value={trait.value}
                   disabled={loading}
                   onChange={(event) => onEditTrait(trait.key, event.target.value)}
                 />
               </label>
             ))}
-            {remainingList.length === 0 && (
-              <p className="st-hint">All 12 parameters loaded.</p>
-            )}
           </div>
         </details>
       </div>

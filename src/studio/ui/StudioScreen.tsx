@@ -152,12 +152,13 @@ export default function StudioScreen({
   function handleEditTrait(key: TraitKey, value: string) {
     setBrand((current) => {
       if (!current) return current
-      return {
-        ...current,
-        traits: current.traits.map((trait) =>
-          trait.key === key ? { ...trait, value, basis: 'user' } : trait,
-        ),
-      }
+      const exists = current.traits.some((trait) => trait.key === key)
+      const traits = exists
+        ? current.traits.map((trait) =>
+            trait.key === key ? { ...trait, value, basis: 'user' as const } : trait,
+          )
+        : [...current.traits, { key, value, basis: 'user' as const }]
+      return { ...current, traits }
     })
   }
 
