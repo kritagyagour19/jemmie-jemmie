@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
   brandTypes, compactTraits, directionKeys, directions, extraTraits, generateMutation, goals,
-  inviteUrl, officialReferralUrl, rounds, sampleProfile, scoreAnswers, scoreTitles,
+  officialReferralUrl, rounds, sampleProfile, scoreAnswers, scoreTitles,
   suggestTrait, takeSnapshot, traits, type Direction, type Profile, type Trait,
 } from './domain.ts'
 import { loadGame, recordEvent, recordReferral, saveGame, startAnalytics, type Stage } from './session.ts'
 import { Creative, Helix } from './visuals.tsx'
+import ShareActions from './ShareActions.tsx'
 
 const jammieUrl = officialReferralUrl(import.meta.env.VITE_JAMMIE_REFERRAL_URL)
 const stepNames = ['challenge', 'brand dna', 'mutation', 'reveal']
@@ -226,57 +227,10 @@ function Reveal({ profile, direction, invitation, onReplay }: {
   const mutation = generateMutation(profile, direction)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [file, setFile] = useState<File | null>(null)
-  const [sharePanel, setSharePanel] = useState<'card' | 'team' | null>(null)
-  const [feedback, setFeedback] = useState('')
-  const linkInput = useRef<HTMLInputElement>(null)
-  const link = inviteUrl(new URL(location.href), invitation)
-  const whatsapp = 'https://wa.me/?text=' + encodeURIComponent('Can you beat my three rounds in the Jammie Brand Mutation Lab? ' + link)
 
   function onCreative(blob: Blob) {
     const fileName = (profile.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'brand') + '-' + direction + '.png'
     setFile(new File([blob], fileName, { type: 'image/png' }))
-  }
-
-  function savePng() {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const anchor = document.createElement('a')
-    const objectUrl = file ? URL.createObjectURL(file) : null
-    anchor.href = objectUrl ?? canvas.toDataURL('image/png')
-    anchor.download = file?.name ?? 'jammie-mutation.png'
-    document.body.append(anchor)
-    anchor.click()
-    anchor.remove()
-    if (objectUrl) setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
-    setFeedback('PNG downloaded.')
-  }
-
-  async function share(channel: 'card' | 'team') {
-    recordEvent('share_clicked', { channel })
-    setFeedback('')
-    const cardData = file ? { title: profile.name, files: [file] } : null
-    const teamData = { title: 'Jammie Brand Mutation Lab', text: 'Three quick rounds. Can you beat my score?', url: link }
-    const data = channel === 'card' ? cardData : teamData
-    if (data && navigator.share && (!navigator.canShare || navigator.canShare(data))) {
-      try {
-        await navigator.share(data)
-        return
-      } catch (error) {
-        if (error instanceof DOMException && error.name === 'AbortError') return
-      }
-    }
-    setSharePanel(channel)
-  }
-
-  async function copyLink() {
-    try {
-      await navigator.clipboard.writeText(link)
-      setFeedback('Challenge link copied.')
-    } catch {
-      linkInput.current?.focus()
-      linkInput.current?.select()
-      setFeedback('Link selected. Copy it from the field.')
-    }
   }
 
   return (
@@ -321,25 +275,7 @@ function Reveal({ profile, direction, invitation, onReplay }: {
           </div>
         </div>
       </div>
-      <div className="reveal-actions">
-        <button className="button secondary" onClick={onReplay}>Mutate again <span aria-hidden="true">↻</span></button>
-        <button className="button secondary" onClick={() => void share('card')}>Share card <Arrow /></button>
-        <button className="button secondary" onClick={() => void share('team')}>Challenge my team <Arrow /></button>
-        <button className="button secondary" onClick={savePng}>Download PNG <span aria-hidden="true">↓</span></button>
-      </div>
-      {sharePanel && (
-        <div className="panel share-panel" aria-label="Sharing options">
-          <h2>{sharePanel === 'card' ? 'Share your ad' : 'Send a team challenge'}</h2>
-          {sharePanel === 'card' && <p>Download the card to attach it to your post. Send the game link so friends can make their own.</p>}
-          <label className="field">Challenge link<input ref={linkInput} value={link} readOnly /></label>
-          <div className="share-options">
-            <a className="button secondary" href={whatsapp} target="_blank" rel="noopener noreferrer">Invite on WhatsApp <Arrow /></a>
-            <button className="button secondary" onClick={() => void copyLink()}>Copy link</button>
-            <button className="text-button" onClick={() => setSharePanel(null)}>Close</button>
-          </div>
-        </div>
-      )}
-      <p role="status" className="share-feedback">{feedback}</p>
+      <ShareActions name={profile.name} direction={direction} invitation={invitation} file={file} canvasRef={canvasRef} onReplay={onReplay} />
     </section>
   )
 }
