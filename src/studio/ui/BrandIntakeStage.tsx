@@ -142,6 +142,11 @@ export function BrandIntakeStage({
         </button>
       </div>
 
+      <p className="st-intake-tagline">
+        <span className="st-signal st-signal-cherry" aria-hidden="true" />
+        <span className="st-intake-tagline-text">You are few steps away...</span>
+      </p>
+
       <form className="st-panel st-form" onSubmit={handleSubmit} noValidate>
         <div className="st-samples">
           <span className="st-samples-label">Quick demos:</span>
@@ -260,8 +265,8 @@ export function BrandIntakeStage({
         <img
           src="/jammie-preview.gif"
           alt="Jammie Brand Mutation Lab preview"
-          width={360}
-          height={203}
+          width={440}
+          height={340}
           loading="lazy"
         />
       </figure>

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import test from 'node:test'
 import { parseStudioSharePath, sharedCreative } from '../src/studio/contract.ts'
 import {
@@ -70,4 +71,18 @@ test('error helpers map StudioErrorCode values to actionable messages', async ()
   const notFound = friendlyErrorMessage(new StudioApiError('SHARE_NOT_FOUND'), 'fallback')
   assert.equal(notFound.code, 'SHARE_NOT_FOUND')
   assert.match(notFound.message, /not be found/i)
+})
+
+test('intake stage includes tagline between mode toggle and form and unclipped preview GIF dimensions', () => {
+  const stageSource = fs.readFileSync(new URL('../src/studio/ui/BrandIntakeStage.tsx', import.meta.url), 'utf8')
+  const tabIndex = stageSource.indexOf('role="tablist"')
+  const taglineIndex = stageSource.indexOf('You are few steps away...')
+  const formIndex = stageSource.indexOf('<form className="st-panel st-form"')
+  assert.ok(tabIndex > -1 && taglineIndex > tabIndex && formIndex > taglineIndex)
+
+  const gifHeader = fs.readFileSync(new URL('../public/jammie-preview.gif', import.meta.url)).subarray(0, 10)
+  const width = gifHeader.readUInt16LE(6)
+  const height = gifHeader.readUInt16LE(8)
+  assert.equal(width, 440)
+  assert.equal(height, 340)
 })
