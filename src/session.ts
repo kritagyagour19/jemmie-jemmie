@@ -60,26 +60,45 @@ export function saveGame(game: Game) {
   }
 }
 
-type EventName = 'referral_visit' | 'challenge_completed' | 'result_made' | 'share_clicked' | 'waitlist_clicked'
-type EventParams = { direction?: Direction; channel?: 'card' | 'team'; source?: 'share' | 'direct' }
+type EventName =
+  | 'studio_loaded'
+  | 'brand_submitted'
+  | 'referral_visit'
+  | 'challenge_completed'
+  | 'result_made'
+  | 'share_clicked'
+  | 'waitlist_clicked'
+type EventParams = {
+  direction?: string
+  channel?: 'card' | 'team' | 'whatsapp' | 'linkedin' | 'copy_link' | 'copy_caption' | 'png' | 'native'
+  source?: 'share' | 'direct'
+  mode?: 'url' | 'manual'
+}
 type Event = { name: EventName; at: string; params: EventParams }
 type GoogleTag = (...args: unknown[]) => void
 
 let googleTag: GoogleTag | undefined
+let loadedRecorded = false
 const seenReferrals = new Set<string>()
 
 export function startAnalytics() {
   const id = import.meta.env.VITE_GA_MEASUREMENT_ID
-  if (!id || !/^G-[A-Z0-9]+$/.test(id) || googleTag) return
-  const target = window as Window & { dataLayer?: unknown[] }
-  const queue = target.dataLayer ??= []
-  googleTag = function () { queue.push(arguments) }
-  googleTag('js', new Date())
-  googleTag('config', id, { send_page_view: false })
-  const script = document.createElement('script')
-  script.src = 'https://www.googletagmanager.com/gtag/js?id=' + id
-  script.async = true
-  document.head.append(script)
+  if (id && /^G-[A-Z0-9]+$/.test(id) && !googleTag) {
+    const target = window as Window & { dataLayer?: unknown[] }
+    const queue = target.dataLayer ??= []
+    googleTag = function () { queue.push(arguments) }
+    googleTag('js', new Date())
+    googleTag('config', id, { send_page_view: true })
+    const script = document.createElement('script')
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + id
+    script.async = true
+    document.head.append(script)
+  }
+  if (!loadedRecorded) {
+    loadedRecorded = true
+    const fromShare = typeof location !== 'undefined' && new URLSearchParams(location.search).get('from') === 'share'
+    recordEvent('studio_loaded', { source: fromShare ? 'share' : 'direct' })
+  }
 }
 
 export function recordEvent(name: EventName, params: EventParams = {}) {

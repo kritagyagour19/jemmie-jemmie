@@ -57,7 +57,7 @@ export function BrandIntakeStage({
     if (mode === 'url') {
       const normalized = normalizeBrandUrl(urlValue)
       if (!normalized) {
-        setLocalError('Enter a valid website like pocketorbit.com or switch to manual entry.')
+        setLocalError('Enter a valid HTTPS website like jammie.ai or switch to manual entry.')
         return
       }
       onUrlChange(normalized)

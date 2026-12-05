@@ -29,7 +29,7 @@ export function publicBrandUrl(input: unknown): string | null {
     const domain = url.hostname.toLowerCase()
     if (url.protocol !== 'https:' || url.username || url.password || url.port) return null
     if (!/^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]+)$/.test(domain)) return null
-    if (/\.(?:local|localhost|internal|invalid|test|onion|lan)$/.test(domain)) return null
+    if (/\.(?:local|localhost|localdomain|internal|invalid|test|onion|lan|arpa|nip\.io|sslip\.io|xip\.io|localtest\.me|lvh\.me)$/.test(domain)) return null
     url.hash = ''
     return url.href
   } catch {
@@ -92,6 +92,7 @@ export function parseShare(value: unknown): SharePayload | null {
   if (payload?.kind !== 'comparison') return null
   const edit = object(payload.edit)
   const headline = cleanText(edit?.headline, 100)
-  const why = cleanText(edit?.why, 200) ?? ''
+  const rawWhy = typeof edit?.why === 'string' ? edit.why.replace(/\s+/g, ' ').trim() : ''
+  const why = rawWhy.length > 200 ? rawWhy.slice(0, 199).trimEnd() + '…' : rawWhy
   return headline ? { kind: 'comparison', creative: summary, edit: { headline, why } } : null
 }

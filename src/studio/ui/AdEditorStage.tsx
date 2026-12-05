@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { recordEvent } from '../../session.ts'
 import {
   sharedCreative,
   studioDirections,
@@ -89,6 +90,7 @@ export function AdEditorStage({
       anchor.download = pngFile?.name ?? `jammie-${draft.direction}.png`
       document.body.append(anchor)
       anchor.click()
+      recordEvent('share_clicked', { channel: 'png' })
       setFeedback('1080 × 1350 Instagram PNG downloaded.')
     } catch {
       setFeedback('PNG download failed. Try again.')
@@ -102,6 +104,7 @@ export function AdEditorStage({
     const caption = `${editedAd.headline}\n\n${editedAd.body}\n\n${editedAd.cta}`
     try {
       await navigator.clipboard.writeText(caption)
+      recordEvent('share_clicked', { channel: 'copy_caption' })
       setFeedback('Ad caption copied.')
     } catch {
       setFeedback('Could not copy caption automatically.')
@@ -112,6 +115,7 @@ export function AdEditorStage({
     if (!fullShareUrl) return
     try {
       await navigator.clipboard.writeText(fullShareUrl)
+      recordEvent('share_clicked', { channel: 'copy_link' })
       setFeedback('Team challenge link copied.')
     } catch {
       linkInputRef.current?.focus()
@@ -156,6 +160,7 @@ export function AdEditorStage({
     }
     try {
       await navigator.share(data)
+      recordEvent('share_clicked', { channel: 'native' })
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return
       setFeedback('Share sheet closed. Use the options below.')
@@ -338,6 +343,7 @@ export function AdEditorStage({
                       href={whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() => recordEvent('share_clicked', { channel: 'whatsapp' })}
                     >
                       <span>Invite on WhatsApp</span>
                       <span aria-hidden="true" className="st-arrow">↗</span>
@@ -349,6 +355,7 @@ export function AdEditorStage({
                       href={linkedinUrl}
                       target="_blank"
                       rel="noopener noreferrer"
+                      onClick={() => recordEvent('share_clicked', { channel: 'linkedin' })}
                     >
                       <span>Share on LinkedIn</span>
                       <span aria-hidden="true" className="st-arrow">↗</span>

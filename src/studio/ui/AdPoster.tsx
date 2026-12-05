@@ -299,7 +299,7 @@ export function drawAdPoster(
 
   ctx.fillStyle = meta.background
   ctx.textBaseline = 'middle'
-  ctx.fillText(ctaLabel, pillX + 38, pillY + pillH / 2 + 1)
+  ctx.fillText(ctaLabel, pillX + 38, pillY + pillH / 2 + 1, pillWidth - 76)
 
   ctx.strokeStyle = `${meta.accent}30`
   ctx.lineWidth = 1

@@ -59,6 +59,8 @@ export default function StudioScreen({
   // Shared route state (/team/:token or /compare/:token)
   const [overrideShare, setOverrideShare] = useState<ResolvedShareState | null>(null)
   const [previousShare, setPreviousShare] = useState<ResolvedShareState | null>(null)
+  const [submittedShare, setSubmittedShare] = useState<ResolvedShareState | null>(null)
+  const [lastTeamEdit, setLastTeamEdit] = useState<TeamEdit | null>(null)
   const [routeShare, setRouteShare] = useState<ResolvedShareState | null>(null)
   const [dismissedRouteKey, setDismissedRouteKey] = useState<string | null>(null)
   const [teamSubmitting, setTeamSubmitting] = useState(false)
@@ -70,6 +72,8 @@ export default function StudioScreen({
   useEffect(() => {
     setOverrideShare(null)
     setPreviousShare(null)
+    setSubmittedShare(null)
+    setLastTeamEdit(null)
     setTeamError('')
     if (!shareRoute) {
       setRouteShare(null)
@@ -118,6 +122,10 @@ export default function StudioScreen({
         setOverrideShare(previousShare)
         return
       }
+      if (state.studioStep === 'compare' && submittedShare) {
+        setOverrideShare(submittedShare)
+        return
+      }
       if (state.studioStep === 'intake') {
         setOverrideShare(null)
         setCreatorStep('intake')
@@ -131,7 +139,7 @@ export default function StudioScreen({
     }
     window.addEventListener('popstate', onPopState)
     return () => window.removeEventListener('popstate', onPopState)
-  }, [brand, draft, previousShare])
+  }, [brand, draft, previousShare, submittedShare])
 
   useEffect(() => {
     if (!hasNavigatedRef.current) {
@@ -163,7 +171,10 @@ export default function StudioScreen({
     abortRef.current = null
     setIntakeLoading(false)
     setMutateLoading(false)
+    setMutateDirection(null)
     setSwitchingDirection(null)
+    setSharingBusy(false)
+    setTeamSubmitting(false)
   }
 
   async function handleReadBrand(input: BrandInput) {
@@ -183,7 +194,7 @@ export default function StudioScreen({
       setIntakeError(friendly.message)
       setIntakeErrorCode(friendly.code)
     } finally {
-      if (!controller.signal.aborted) setIntakeLoading(false)
+      if (abortRef.current === controller) setIntakeLoading(false)
     }
   }
 
@@ -219,7 +230,7 @@ export default function StudioScreen({
       const friendly = friendlyErrorMessage(err, 'Could not build an ad draft. Try again.')
       setMutateError(friendly.message)
     } finally {
-      if (!controller.signal.aborted) {
+      if (abortRef.current === controller) {
         setMutateLoading(false)
         setMutateDirection(null)
       }
@@ -242,7 +253,7 @@ export default function StudioScreen({
       const friendly = friendlyErrorMessage(err, 'Could not switch mutation direction.')
       setShareError(friendly.message)
     } finally {
-      if (!controller.signal.aborted) setSwitchingDirection(null)
+      if (abortRef.current === controller) setSwitchingDirection(null)
     }
   }
 
@@ -266,7 +277,7 @@ export default function StudioScreen({
       const friendly = friendlyErrorMessage(err, 'Could not create a team invite link.')
       setShareError(friendly.message)
     } finally {
-      if (!controller.signal.aborted) setSharingBusy(false)
+      setSharingBusy(false)
     }
   }
 
@@ -274,6 +285,8 @@ export default function StudioScreen({
     setTeamError('')
     const nextState: ResolvedShareState = { status: 'ready', payload, path: studioSharePath(route) }
     setPreviousShare(null)
+    setSubmittedShare(null)
+    setLastTeamEdit(null)
     setOverrideShare(nextState)
   }
 
@@ -290,14 +303,17 @@ export default function StudioScreen({
     try {
       const { path } = await api.createShare(comparisonPayload, controller.signal)
       if (controller.signal.aborted) return
+      const nextSubmitted: ResolvedShareState = { status: 'ready', payload: comparisonPayload, path }
+      setLastTeamEdit(edit)
       setPreviousShare(activeShareState)
-      setOverrideShare({ status: 'ready', payload: comparisonPayload, path })
+      setSubmittedShare(nextSubmitted)
+      setOverrideShare(nextSubmitted)
     } catch (err) {
       if (controller.signal.aborted || isAbortError(err)) return
       const friendly = friendlyErrorMessage(err, 'Could not save your team edit.')
       setTeamError(friendly.message)
     } finally {
-      if (!controller.signal.aborted) setTeamSubmitting(false)
+      setTeamSubmitting(false)
     }
   }
 
@@ -310,6 +326,8 @@ export default function StudioScreen({
     abortRef.current?.abort()
     setOverrideShare(null)
     setPreviousShare(null)
+    setSubmittedShare(null)
+    setLastTeamEdit(null)
     if (routeKey) setDismissedRouteKey(routeKey)
     setCreatorStep('intake')
     setIntakeError('')
@@ -329,6 +347,7 @@ export default function StudioScreen({
               activeShareState.payload.kind === 'team' ? (
                 <TeamInviteView
                   creative={activeShareState.payload.creative}
+                  initialEdit={lastTeamEdit}
                   referralUrl={referralUrl}
                   createBrandHref={createBrandHref}
                   submitting={teamSubmitting}
@@ -404,6 +423,7 @@ export default function StudioScreen({
               onResetAd={() => {
                 setEditedAd({ ...draft.ad })
                 setSharePath(null)
+                setShareError('')
               }}
               onSwitchDirection={(dir) => void handleSwitchDirection(dir)}
               onCreateTeamShare={handleCreateTeamShare}

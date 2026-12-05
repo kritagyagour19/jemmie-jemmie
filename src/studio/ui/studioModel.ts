@@ -108,10 +108,10 @@ export const sampleBrands: Array<{ label: string; url: string; name: string; off
 export function normalizeBrandUrl(raw: string): string | null {
   const trimmed = raw.trim()
   if (!trimmed) return null
-  const withProtocol = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
+  const withProtocol = /^[a-z]+:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`
   try {
     const url = new URL(withProtocol)
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return null
     if (!url.hostname.includes('.') || url.hostname.startsWith('.') || url.hostname.endsWith('.')) return null
     return url.href
   } catch {

@@ -1,5 +1,5 @@
 import { recordEvent, recordReferral } from '../session.ts'
-import { studioErrorCodes, type BrandDraft, type SharePayload, type StudioApi, type StudioErrorCode } from './contract.ts'
+import { studioErrorCodes, type BrandDraft, type BrandProfile, type SharePayload, type StudioApi, type StudioErrorCode } from './contract.ts'
 import { createMockStudioApi } from './ui/studioModel.ts'
 
 export class StudioRequestError extends Error {
@@ -42,12 +42,21 @@ async function request<T>(path: string, signal?: AbortSignal, body?: unknown): P
 
 export const studioApi: StudioApi = {
   async readBrand(input, signal) {
+    let profile: BrandProfile
     try {
-      return await request('brand', signal, input)
+      profile = await request<BrandProfile>('brand', signal, input)
     } catch (err) {
-      if (err instanceof DevBackendUnavailableError) return getDevMockApi().readBrand(input, signal)
-      throw err
+      if (err instanceof DevBackendUnavailableError) {
+        profile = await getDevMockApi().readBrand(input, signal)
+      } else {
+        throw err
+      }
     }
+    recordEvent('brand_submitted', {
+      mode: 'url' in input ? 'url' : 'manual',
+      source: new URLSearchParams(location.search).get('from') === 'share' ? 'share' : 'direct',
+    })
+    return profile
   },
   async createDraft(brand, direction, signal) {
     let draft: BrandDraft
@@ -60,7 +69,10 @@ export const studioApi: StudioApi = {
         throw err
       }
     }
-    recordEvent('result_made', { source: new URLSearchParams(location.search).get('from') === 'share' ? 'share' : 'direct' })
+    recordEvent('result_made', {
+      direction,
+      source: new URLSearchParams(location.search).get('from') === 'share' ? 'share' : 'direct',
+    })
     return draft
   },
   async createShare(share, signal) {

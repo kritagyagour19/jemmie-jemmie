@@ -1,10 +1,12 @@
 import { useRef, useState, type FormEvent } from 'react'
+import { recordEvent } from '../../session.ts'
 import type { SharePayload, SharedCreative, TeamEdit } from '../contract.ts'
 import { AdPoster } from './AdPoster.tsx'
 import { buildLinkedinShareHref, buildWhatsappHref, directionMeta } from './studioModel.ts'
 
 export function TeamInviteView({
   creative,
+  initialEdit,
   referralUrl,
   createBrandHref,
   submitting,
@@ -14,6 +16,7 @@ export function TeamInviteView({
   onStartOwn,
 }: {
   creative: SharedCreative
+  initialEdit?: TeamEdit | null
   referralUrl: string | null
   createBrandHref?: string
   submitting: boolean
@@ -22,8 +25,8 @@ export function TeamInviteView({
   onJammieClick?: () => void
   onStartOwn: () => void
 }) {
-  const [headline, setHeadline] = useState('')
-  const [why, setWhy] = useState('')
+  const [headline, setHeadline] = useState(initialEdit?.headline ?? '')
+  const [why, setWhy] = useState(initialEdit?.why ?? '')
   const [localError, setLocalError] = useState('')
   const meta = directionMeta[creative.direction]
 
@@ -172,6 +175,7 @@ export function ComparisonView({
 }) {
   const [previewSide, setPreviewSide] = useState<'ai' | 'team'>('team')
   const [winner, setWinner] = useState<'ai' | 'team' | null>(null)
+  const [pngFile, setPngFile] = useState<File | null>(null)
   const [feedback, setFeedback] = useState('')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const linkInputRef = useRef<HTMLInputElement>(null)
@@ -188,27 +192,74 @@ export function ComparisonView({
         : `AI Draft vs. Team Edit for ${creative.brandName}`
   const whatsappHref = buildWhatsappHref(`${winnerText} — which headline wins?`, compareUrl)
   const linkedinHref = buildLinkedinShareHref(compareUrl)
+  const canDeviceShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
-  function downloadActivePng() {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const anchor = document.createElement('a')
-    anchor.href = canvas.toDataURL('image/png')
+  function handleBlobReady(blob: Blob) {
     const slug =
       creative.brandName
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '') || 'brand'
-    anchor.download = `${slug}-${previewSide}-edit.png`
-    document.body.append(anchor)
-    anchor.click()
-    anchor.remove()
-    setFeedback(`Downloaded ${previewSide === 'team' ? 'Team Edit' : 'AI Draft'} 1080 × 1350 PNG.`)
+    setPngFile(new File([blob], `${slug}-${previewSide}-edit.png`, { type: 'image/png' }))
+  }
+
+  function downloadActivePng() {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const anchor = document.createElement('a')
+    const objectUrl = pngFile ? URL.createObjectURL(pngFile) : null
+    try {
+      anchor.href = objectUrl ?? canvas.toDataURL('image/png')
+      anchor.download = pngFile?.name ?? `jammie-${previewSide}-edit.png`
+      document.body.append(anchor)
+      anchor.click()
+      recordEvent('share_clicked', { channel: 'png' })
+      setFeedback(`Downloaded ${previewSide === 'team' ? 'Team Edit' : 'AI Draft'} 1080 × 1350 PNG.`)
+    } catch {
+      setFeedback('PNG download failed. Try again.')
+    } finally {
+      anchor.remove()
+      if (objectUrl) setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+    }
+  }
+
+  async function copyActiveCaption() {
+    const caption = `${activeAd.headline}\n\n${activeAd.body}\n\n${activeAd.cta}`
+    try {
+      await navigator.clipboard.writeText(caption)
+      recordEvent('share_clicked', { channel: 'copy_caption' })
+      setFeedback('Ad caption copied.')
+    } catch {
+      setFeedback('Could not copy caption automatically.')
+    }
+  }
+
+  async function shareActiveImage() {
+    const data: ShareData = pngFile
+      ? {
+          title: `${creative.brandName} · ${previewSide === 'team' ? 'Team Edit' : 'AI Draft'}`,
+          text: `${winnerText} ${compareUrl}`,
+          files: [pngFile],
+        }
+      : {
+          title: `${creative.brandName} · AI vs. Team`,
+          text: `${winnerText} — which headline wins?`,
+          url: compareUrl,
+        }
+    if (!canDeviceShare) return
+    try {
+      await navigator.share(data)
+      recordEvent('share_clicked', { channel: 'native' })
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return
+      setFeedback('Device sharing is unavailable here. Use Download PNG or WhatsApp.')
+    }
   }
 
   async function copyComparisonLink() {
     try {
       await navigator.clipboard.writeText(compareUrl)
+      recordEvent('share_clicked', { channel: 'copy_link' })
       setFeedback('Comparison link copied.')
     } catch {
       linkInputRef.current?.focus()
@@ -342,6 +393,7 @@ export function ComparisonView({
               direction={creative.direction}
               ad={activeAd}
               badgeLabel={previewSide === 'team' ? 'team edit' : 'ai draft'}
+              onBlobReady={handleBlobReady}
             />
             <figcaption>
               <span>{previewSide === 'team' ? 'team edit preview' : 'ai draft preview'}</span>
@@ -352,6 +404,15 @@ export function ComparisonView({
                 <span>Download PNG</span>
                 <span aria-hidden="true">↓</span>
               </button>
+              <button type="button" className="st-btn st-btn-secondary" onClick={() => void copyActiveCaption()}>
+                <span>Copy caption</span>
+              </button>
+              {canDeviceShare && (
+                <button type="button" className="st-btn st-btn-secondary" onClick={() => void shareActiveImage()}>
+                  <span>Share image</span>
+                  <span aria-hidden="true" className="st-arrow">↗</span>
+                </button>
+              )}
             </div>
           </figure>
         </div>
@@ -370,6 +431,7 @@ export function ComparisonView({
                 href={whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => recordEvent('share_clicked', { channel: 'whatsapp' })}
               >
                 <span>Share on WhatsApp</span>
                 <span aria-hidden="true" className="st-arrow">↗</span>
@@ -379,6 +441,7 @@ export function ComparisonView({
                 href={linkedinHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => recordEvent('share_clicked', { channel: 'linkedin' })}
               >
                 <span>Share on LinkedIn</span>
                 <span aria-hidden="true" className="st-arrow">↗</span>

@@ -33,7 +33,11 @@ async function database(config: StorageConfig, path: string, options: RequestIni
 export async function reserveStudioQuota(config: StorageConfig, request: Request, action: 'generation' | 'share') {
   if (!config.key) throw unavailable()
   // Vercel supplies the client IP. Keep only a keyed digest in the quota table.
-  const identity = request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim().slice(0, 64) || 'local'
+  const rawIp =
+    request.headers.get('x-vercel-forwarded-for') ??
+    request.headers.get('x-real-ip') ??
+    request.headers.get('x-forwarded-for')
+  const identity = rawIp?.split(',')[0]?.trim().slice(0, 64) || 'local'
   const encode = new TextEncoder()
   const key = await crypto.subtle.importKey('raw', encode.encode(config.key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
   const bytes = new Uint8Array(await crypto.subtle.sign('HMAC', key, encode.encode(identity)))
