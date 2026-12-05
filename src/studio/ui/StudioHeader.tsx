@@ -1,3 +1,6 @@
+import { useEffect, useState } from 'react'
+import { resolveJammieUrl } from './studioModel.ts'
+
 export type StudioStep = 'intake' | 'mutate' | 'editor' | 'team' | 'compare'
 
 const creatorSteps: Array<{ id: 'intake' | 'mutate' | 'editor'; label: string }> = [
@@ -68,5 +71,49 @@ export function StudioHeader({
         </ol>
       )}
     </header>
+  )
+}
+
+/** Persistent waitlist strip that sits under the header and sticks while scrolling. */
+export function WaitlistBar({
+  referralUrl,
+  onJammieClick,
+}: {
+  referralUrl: string | null
+  onJammieClick?: () => void
+}) {
+  const [stuck, setStuck] = useState(false)
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const onScroll = () => setStuck(window.scrollY > 70)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+
+  return (
+    <aside
+      className={stuck ? 'st-waitlist-bar is-stuck' : 'st-waitlist-bar'}
+      aria-label="Jammie waitlist"
+    >
+      <div className="st-waitlist-copy">
+        <span className="st-jammie-dot" aria-hidden="true" />
+        <p className="st-waitlist-text">
+          <strong>Jammie AI waitlist</strong>
+          <span className="st-waitlist-sub"> · daily ad drafts built from your store &amp; rivals</span>
+        </p>
+      </div>
+      <a
+        className="st-btn st-btn-cherry st-waitlist-btn"
+        href={resolveJammieUrl(referralUrl)}
+        target="_blank"
+        rel="noopener noreferrer"
+        onClick={() => onJammieClick?.()}
+      >
+        <span>Join waitlist</span>
+        <span aria-hidden="true" className="st-arrow">↗</span>
+      </a>
+    </aside>
   )
 }

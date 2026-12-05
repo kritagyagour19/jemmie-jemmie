@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { recordEvent } from '../../session.ts'
 import type { SharePayload, SharedCreative, TeamEdit } from '../contract.ts'
 import { AdPoster } from './AdPoster.tsx'
-import { buildLinkedinShareHref, buildWhatsappHref, directionMeta } from './studioModel.ts'
+import { buildLinkedinShareHref, buildWhatsappHref, directionMeta, resolveJammieUrl } from './studioModel.ts'
 
 export function TeamInviteView({
   creative,
@@ -135,19 +135,17 @@ export function TeamInviteView({
             </button>
           </form>
 
-          {referralUrl && (
-            <div className="st-panel st-secondary-cta">
-              <a
-                className="st-text-btn"
-                href={referralUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => onJammieClick?.()}
-              >
-                Explore Jammie waitlist ↗
-              </a>
-            </div>
-          )}
+          <div className="st-panel st-secondary-cta">
+            <a
+              className="st-text-btn"
+              href={resolveJammieUrl(referralUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => onJammieClick?.()}
+            >
+              Explore Jammie waitlist ↗
+            </a>
+          </div>
         </div>
       </div>
     </section>
@@ -484,26 +482,16 @@ export function ComparisonView({
             <p className="st-muted">
               An AI marketing teammate for brands—nothing ships without your team’s yes.
             </p>
-            {referralUrl ? (
-              <a
-                className="st-btn st-btn-cherry"
-                href={referralUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => onJammieClick?.()}
-              >
-                <span>Continue to Jammie</span>
-                <span aria-hidden="true" className="st-arrow">↗</span>
-              </a>
-            ) : (
-              <>
-                <button type="button" className="st-btn st-btn-cherry" disabled>
-                  <span>Continue to Jammie</span>
-                  <span aria-hidden="true" className="st-arrow">↗</span>
-                </button>
-                <p className="st-notice">Jammie waitlist link not configured.</p>
-              </>
-            )}
+            <a
+              className="st-btn st-btn-cherry"
+              href={resolveJammieUrl(referralUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => onJammieClick?.()}
+            >
+              <span>Continue to Jammie</span>
+              <span aria-hidden="true" className="st-arrow">↗</span>
+            </a>
           </div>
         </div>
       </div>

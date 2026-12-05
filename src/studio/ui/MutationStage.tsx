@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   studioDirections,
   traitKeys,
@@ -61,6 +62,9 @@ export function MutationStage({
   onCancel: () => void
   onBack: () => void
 }) {
+  const [queueIndex, setQueueIndex] = useState(0)
+  const queueInputRef = useRef<HTMLInputElement>(null)
+
   const traitMap = new Map(brand.traits.map((trait) => [trait.key, trait]))
   const compactList = compactTraitKeys
     .map((key) => traitMap.get(key))
@@ -68,6 +72,33 @@ export function MutationStage({
   const allTraitRows = traitKeys.map(
     (key) => traitMap.get(key) ?? { key, value: '', basis: 'user' as const },
   )
+  const currentTrait = queueIndex < allTraitRows.length ? allTraitRows[queueIndex] : null
+  const nextTrait = queueIndex + 1 < allTraitRows.length ? allTraitRows[queueIndex + 1] : null
+  const progressPercent = Math.round(
+    (Math.min(queueIndex + (currentTrait ? 1 : 0), allTraitRows.length) / allTraitRows.length) * 100,
+  )
+
+  useEffect(() => {
+    setQueueIndex(0)
+  }, [brand.name, brand.offer])
+
+  function focusQueueInput() {
+    requestAnimationFrame(() => {
+      queueInputRef.current?.focus()
+    })
+  }
+
+  function stepQueue(nextIndex: number) {
+    setQueueIndex(Math.max(0, Math.min(allTraitRows.length, nextIndex)))
+    if (nextIndex < allTraitRows.length) {
+      focusQueueInput()
+    }
+  }
+
+  function handleQueueSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    stepQueue(queueIndex + 1)
+  }
 
   return (
     <section className="st-narrow" aria-labelledby="st-mutate-title">
@@ -124,27 +155,110 @@ export function MutationStage({
         )}
 
         <details className="st-details">
-          <summary>Fine-tune brand details (optional)</summary>
+          <summary>
+            <span className="st-details-heading">
+              <span className="st-hot-logo" aria-hidden="true">
+                <img src="/jammie-logo.png" alt="" width={28} height={28} />
+                <span className="st-hot-embers" />
+              </span>
+              <span className="st-details-title">Fine-tune brand details (optional)</span>
+            </span>
+          </summary>
           <p className="st-hint">
             Edits here will shape your ad concept before it's generated.
           </p>
-          <div className="st-trait-editor">
-            {allTraitRows.map((trait) => (
-              <label key={trait.key} className="st-trait-input">
-                <span className="st-trait-label-row">
-                  <span>{traitLabels[trait.key]}</span>
-                  <span className={'st-basis is-' + trait.basis}>{trait.basis}</span>
-                </span>
-                <input
-                  type="text"
-                  maxLength={180}
-                  placeholder="Optional — leave blank to let AI infer"
-                  value={trait.value}
-                  disabled={loading}
-                  onChange={(event) => onEditTrait(trait.key, event.target.value)}
+          <div className="st-trait-queue">
+            <div className="st-queue-meta">
+              <span>
+                {currentTrait
+                  ? `Detail ${queueIndex + 1} of ${allTraitRows.length}`
+                  : `All ${allTraitRows.length} details reviewed`}
+              </span>
+              <span className="st-queue-next">
+                {currentTrait
+                  ? nextTrait
+                    ? `up next · ${traitLabels[nextTrait.key]}`
+                    : 'last detail'
+                  : 'ready to mutate'}
+              </span>
+            </div>
+
+            <div className="st-queue-progress" aria-hidden="true">
+              <span className="st-queue-progress-fill" style={{ width: `${progressPercent}%` }} />
+            </div>
+
+            <div className="st-queue-layout">
+              <div className="st-queue-main">
+                {currentTrait ? (
+                  <form key={currentTrait.key} className="st-queue-card" onSubmit={handleQueueSubmit}>
+                    <label className="st-trait-input">
+                      <span className="st-trait-label-row">
+                        <span>{traitLabels[currentTrait.key]}</span>
+                        <span className={'st-basis is-' + currentTrait.basis}>{currentTrait.basis}</span>
+                      </span>
+                      <input
+                        ref={queueInputRef}
+                        type="text"
+                        maxLength={180}
+                        placeholder="Optional — leave blank to let AI infer"
+                        value={currentTrait.value}
+                        disabled={loading}
+                        onChange={(event) => onEditTrait(currentTrait.key, event.target.value)}
+                      />
+                    </label>
+
+                    <div className="st-queue-actions">
+                      <button type="submit" className="st-btn st-btn-primary st-queue-submit" disabled={loading}>
+                        <span>{nextTrait ? 'Save & next' : 'Finish'}</span>
+                        <span aria-hidden="true" className="st-arrow">{nextTrait ? '→' : '✓'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="st-btn st-btn-secondary st-queue-btn"
+                        disabled={loading}
+                        onClick={() => stepQueue(queueIndex + 1)}
+                      >
+                        Skip
+                      </button>
+                      {queueIndex > 0 && (
+                        <button
+                          type="button"
+                          className="st-text-btn"
+                          disabled={loading}
+                          onClick={() => stepQueue(queueIndex - 1)}
+                        >
+                          ← Previous
+                        </button>
+                      )}
+                    </div>
+                  </form>
+                ) : (
+                  <div key="queue-done" className="st-queue-card st-queue-done">
+                    <p className="st-queue-done-title">All {allTraitRows.length} brand details reviewed.</p>
+                    <p className="st-hint">Pick a direction below to generate your ad, or review the queue again.</p>
+                    <div className="st-queue-actions">
+                      <button
+                        type="button"
+                        className="st-btn st-btn-secondary st-queue-btn"
+                        disabled={loading}
+                        onClick={() => stepQueue(0)}
+                      >
+                        Review again
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="st-queue-loader" aria-hidden="true">
+                <img
+                  src="/jammie-loader.png"
+                  alt=""
+                  width={120}
+                  height={120}
                 />
-              </label>
-            ))}
+              </div>
+            </div>
           </div>
         </details>
       </div>

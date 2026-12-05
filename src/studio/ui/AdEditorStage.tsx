@@ -10,7 +10,7 @@ import {
   type StudioDirection,
 } from '../contract.ts'
 import { AdPoster } from './AdPoster.tsx'
-import { buildLinkedinShareHref, buildWhatsappHref, directionMeta, isAdCopyValid } from './studioModel.ts'
+import { buildLinkedinShareHref, buildWhatsappHref, directionMeta, isAdCopyValid, resolveJammieUrl } from './studioModel.ts'
 
 export function AdEditorStage({
   draft,
@@ -298,13 +298,6 @@ export function AdEditorStage({
             )}
           </div>
 
-          <div className="st-panel st-insight-panel">
-            <p className="st-eyebrow">why this works</p>
-            <p>{draft.mutation.rationale}</p>
-            <p className="st-eyebrow">first test to run</p>
-            <p>{draft.mutation.suggestedTest}</p>
-          </div>
-
           <div className="st-panel st-team-panel">
             <div className="st-panel-head">
               <h2>Challenge your marketing team</h2>
@@ -390,26 +383,16 @@ export function AdEditorStage({
             <p className="st-muted">
               Jammie reads your store, rivals, and reviews overnight—and hands you ready-to-approve ads and reels.
             </p>
-            {referralUrl ? (
-              <a
-                className="st-btn st-btn-cherry"
-                href={referralUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => onJammieClick?.()}
-              >
-                <span>Continue to Jammie</span>
-                <span aria-hidden="true" className="st-arrow">↗</span>
-              </a>
-            ) : (
-              <>
-                <button type="button" className="st-btn st-btn-cherry" disabled>
-                  <span>Continue to Jammie</span>
-                  <span aria-hidden="true" className="st-arrow">↗</span>
-                </button>
-                <p className="st-notice">Jammie waitlist link not configured.</p>
-              </>
-            )}
+            <a
+              className="st-btn st-btn-cherry"
+              href={resolveJammieUrl(referralUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => onJammieClick?.()}
+            >
+              <span>Continue to Jammie</span>
+              <span aria-hidden="true" className="st-arrow">↗</span>
+            </a>
           </div>
 
           {feedback && (

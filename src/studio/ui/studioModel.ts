@@ -177,6 +177,13 @@ export function friendlyErrorMessage(err: unknown, fallback: string): { code: St
   }
 }
 
+export const DEFAULT_JAMMIE_URL = 'https://jammie.ai/'
+
+/** Returns the configured referral URL or falls back to Jammie's main site. */
+export function resolveJammieUrl(referralUrl: string | null | undefined): string {
+  return referralUrl || DEFAULT_JAMMIE_URL
+}
+
 export function buildWhatsappHref(text: string, url: string): string {
   return 'https://wa.me/?text=' + encodeURIComponent(`${text} ${url}`.trim())
 }

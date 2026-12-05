@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { BrandInput } from '../contract.ts'
 import { inferBrandNameFromUrl, normalizeBrandUrl, sampleBrands } from './studioModel.ts'
 
@@ -35,9 +35,17 @@ export function BrandIntakeStage({
   onSubmit: (input: BrandInput) => void
   onCancel: () => void
 }) {
+  const previewImgRef = useRef<HTMLImageElement>(null)
+  const [previewReady, setPreviewReady] = useState(false)
   const [localError, setLocalError] = useState('')
   const [tickerIndex, setTickerIndex] = useState(0)
   const displayedError = localError || error
+
+  useEffect(() => {
+    if (previewImgRef.current?.complete) {
+      setPreviewReady(true)
+    }
+  }, [])
 
   useEffect(() => {
     if (!loading) {
@@ -151,16 +159,22 @@ export function BrandIntakeStage({
         <div className="st-samples">
           <span className="st-samples-label">Quick demos:</span>
           <div className="st-chip-row">
-            {sampleBrands.map((sample) => (
-              <button
-                key={sample.label}
-                type="button"
-                className="st-chip"
-                onClick={() => applySample(sample)}
-              >
-                {sample.label}
-              </button>
-            ))}
+            {sampleBrands.map((sample) => {
+              const isSelected =
+                (mode === 'manual' && nameValue === sample.name && offerValue === sample.offer) ||
+                (mode === 'url' && urlValue === sample.url)
+              return (
+                <button
+                  key={sample.label}
+                  type="button"
+                  aria-pressed={isSelected}
+                  className={isSelected ? 'st-chip is-selected' : 'st-chip'}
+                  onClick={() => applySample(sample)}
+                >
+                  {sample.label}
+                </button>
+              )
+            })}
           </div>
         </div>
 
@@ -261,13 +275,15 @@ export function BrandIntakeStage({
         </div>
       </form>
 
-      <figure className="st-intake-preview">
+      <figure className={previewReady ? 'st-intake-preview is-playing' : 'st-intake-preview'}>
+        <span className="st-powered-by">POWERED BY</span>
         <img
+          ref={previewImgRef}
           src="/jammie-preview.gif"
           alt="Jammie Brand Mutation Lab preview"
           width={440}
           height={340}
-          loading="lazy"
+          onLoad={() => setPreviewReady(true)}
         />
       </figure>
     </section>

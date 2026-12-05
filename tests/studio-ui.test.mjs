@@ -8,6 +8,7 @@ import {
   inferBrandNameFromUrl,
   isAdCopyValid,
   normalizeBrandUrl,
+  resolveJammieUrl,
   StudioApiError,
 } from '../src/studio/ui/studioModel.ts'
 
@@ -85,4 +86,64 @@ test('intake stage includes tagline between mode toggle and form and unclipped p
   const height = gifHeader.readUInt16LE(8)
   assert.equal(width, 440)
   assert.equal(height, 340)
+})
+
+test('ad editor stage omits why this works and first test to run sections', () => {
+  const editorSource = fs.readFileSync(new URL('../src/studio/ui/AdEditorStage.tsx', import.meta.url), 'utf8')
+  assert.equal(editorSource.includes('why this works'), false)
+  assert.equal(editorSource.includes('first test to run'), false)
+})
+
+test('studio screen mounts sticky WaitlistBar below header', () => {
+  const screenSource = fs.readFileSync(new URL('../src/studio/ui/StudioScreen.tsx', import.meta.url), 'utf8')
+  const headerSource = fs.readFileSync(new URL('../src/studio/ui/StudioHeader.tsx', import.meta.url), 'utf8')
+  const cssSource = fs.readFileSync(new URL('../src/studio/ui/studio.css', import.meta.url), 'utf8')
+
+  assert.ok(screenSource.includes('<WaitlistBar referralUrl={referralUrl} onJammieClick={onJammieClick} />'))
+  assert.ok(headerSource.includes('export function WaitlistBar'))
+  assert.ok(headerSource.includes('resolveJammieUrl(referralUrl)'))
+  assert.match(cssSource, /\.st-waitlist-bar\s*\{[^}]*position:\s*sticky;/)
+})
+
+test('resolveJammieUrl falls back to https://jammie.ai/ and keeps configured referral URLs', () => {
+  assert.equal(resolveJammieUrl(null), 'https://jammie.ai/')
+  assert.equal(resolveJammieUrl(''), 'https://jammie.ai/')
+  const tracked = 'https://jammie.ai/?utm_source=viralhack&utm_campaign=studio'
+  assert.equal(resolveJammieUrl(tracked), tracked)
+
+  const editorSource = fs.readFileSync(new URL('../src/studio/ui/AdEditorStage.tsx', import.meta.url), 'utf8')
+  const shareSource = fs.readFileSync(new URL('../src/studio/ui/ShareFlowViews.tsx', import.meta.url), 'utf8')
+  assert.ok(editorSource.includes('resolveJammieUrl(referralUrl)'))
+  assert.ok(shareSource.includes('resolveJammieUrl(referralUrl)'))
+})
+
+test('quick demo chips apply selected red/white styling when clicked', () => {
+  const stageSource = fs.readFileSync(new URL('../src/studio/ui/BrandIntakeStage.tsx', import.meta.url), 'utf8')
+  const cssSource = fs.readFileSync(new URL('../src/studio/ui/studio.css', import.meta.url), 'utf8')
+  assert.ok(stageSource.includes("isSelected ? 'st-chip is-selected' : 'st-chip'"))
+  assert.match(cssSource, /\.st-chip\.is-selected[\s\S]*color:\s*#ffffff;[\s\S]*background:\s*var\(--st-jam\);/)
+})
+
+test('intake preview renders animated POWERED BY label to the left of Jammie', () => {
+  const stageSource = fs.readFileSync(new URL('../src/studio/ui/BrandIntakeStage.tsx', import.meta.url), 'utf8')
+  const cssSource = fs.readFileSync(new URL('../src/studio/ui/studio.css', import.meta.url), 'utf8')
+  const poweredIndex = stageSource.indexOf('<span className="st-powered-by">POWERED BY</span>')
+  const imgIndex = stageSource.indexOf('src="/jammie-preview.gif"')
+  assert.ok(poweredIndex > -1 && imgIndex > poweredIndex)
+  assert.match(cssSource, /@keyframes st-powered-pop/)
+  assert.match(cssSource, /\.st-intake-preview\.is-playing \.st-powered-by/)
+})
+
+test('mutation stage fine-tune details uses sequential one-by-one queue', () => {
+  const stageSource = fs.readFileSync(new URL('../src/studio/ui/MutationStage.tsx', import.meta.url), 'utf8')
+  const cssSource = fs.readFileSync(new URL('../src/studio/ui/studio.css', import.meta.url), 'utf8')
+  assert.ok(stageSource.includes('st-trait-queue'))
+  assert.ok(stageSource.includes('Save & next'))
+  assert.ok(stageSource.includes('src="/jammie-loader.png"'))
+  assert.ok(stageSource.includes('st-hot-logo'))
+  assert.ok(!stageSource.includes('allTraitRows.map('))
+  assert.match(cssSource, /@keyframes st-queue-pop/)
+  assert.match(cssSource, /@keyframes st-fire-boil/)
+  assert.match(cssSource, /@keyframes st-statement-blink/)
+  assert.match(cssSource, /\.st-queue-loader/)
 })

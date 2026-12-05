@@ -16,7 +16,7 @@ import { AdEditorStage } from './AdEditorStage.tsx'
 import { BrandIntakeStage, type IntakeMode } from './BrandIntakeStage.tsx'
 import { MutationStage } from './MutationStage.tsx'
 import { ComparisonView, ShareLoadState, TeamInviteView, type ResolvedShareState } from './ShareFlowViews.tsx'
-import { StudioHeader, type StudioStep } from './StudioHeader.tsx'
+import { StudioHeader, WaitlistBar, type StudioStep } from './StudioHeader.tsx'
 import { friendlyErrorMessage, isAbortError } from './studioModel.ts'
 import './studio.css'
 
@@ -341,6 +341,7 @@ export default function StudioScreen({
     <div ref={shellRef} className="st-root">
       <div className="st-shell">
         <StudioHeader step={activeStep} homeHref={createBrandHref} onGoHome={handleStartOwnBrand} />
+        <WaitlistBar referralUrl={referralUrl} onJammieClick={onJammieClick} />
         <main id="studio-main" className="st-main">
           {activeShareState ? (
             activeShareState.status === 'ready' ? (
