@@ -15,11 +15,22 @@ export type BrandTrait = {
   basis: TraitBasis
 }
 
+export type CuratedBrandId = 'jammie' | 'apple' | 'redbull' | 'lenskart'
+
+export type BrandBeforeReality = {
+  tagline: string
+  positioning: string
+  format: string
+  tone: string
+}
+
 export type BrandProfile = {
+  id?: CuratedBrandId
   name: string
   offer: string
   evidence: { detail: string; sourceUrl: string } | null
   traits: BrandTrait[]
+  before?: BrandBeforeReality
 }
 
 export type BrandInput = { url: string } | { name: string; offer: string }
@@ -33,11 +44,20 @@ export type AdCopy = {
 export type BrandDraft = {
   brand: BrandProfile
   direction: StudioDirection
+  directionLabel?: string
+  mutationShift?: string
+  posterUrl?: string
   mutation: { before: string; after: string; rationale: string; suggestedTest: string }
   ad: AdCopy
 }
 
-export type SharedCreative = { brandName: string; direction: StudioDirection; ad: AdCopy }
+export type SharedCreative = {
+  brandId?: CuratedBrandId
+  brandName: string
+  direction: StudioDirection
+  posterUrl?: string
+  ad: AdCopy
+}
 export type TeamEdit = { headline: string; why: string }
 export type SharePayload =
   | { kind: 'team'; creative: SharedCreative }
@@ -78,6 +98,6 @@ export function parseStudioSharePath(pathname: string): ShareRoute | null {
   return { kind: match[1] === 'team' ? 'team' : 'comparison', token: match[2] }
 }
 
-export function sharedCreative({ brand, direction, ad }: BrandDraft): SharedCreative {
-  return { brandName: brand.name, direction, ad }
+export function sharedCreative({ brand, direction, ad, posterUrl }: BrandDraft): SharedCreative {
+  return { brandId: brand.id, brandName: brand.name, direction, posterUrl, ad }
 }

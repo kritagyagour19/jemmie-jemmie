@@ -185,7 +185,7 @@ export function resolveJammieUrl(referralUrl: string | null | undefined): string
 }
 
 export function buildWhatsappHref(text: string, url: string): string {
-  return 'https://wa.me/?text=' + encodeURIComponent(`${text} ${url}`.trim())
+  return 'https://wa.me/?text=' + encodeURIComponent(`${text}\n\n${url}`.trim())
 }
 
 export function buildLinkedinShareHref(url: string): string {

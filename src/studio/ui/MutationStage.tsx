@@ -6,6 +6,7 @@ import {
   type StudioDirection,
   type TraitKey,
 } from '../contract.ts'
+import { curatedBrands } from '../curatedBrands.ts'
 import { compactTraitKeys, directionMeta, traitLabels } from './studioModel.ts'
 
 function DirectionPreviewIcon({ direction }: { direction: StudioDirection }) {
@@ -65,6 +66,7 @@ export function MutationStage({
   const [queueIndex, setQueueIndex] = useState(0)
   const queueInputRef = useRef<HTMLInputElement>(null)
 
+  const curated = brand.id ? curatedBrands[brand.id] : null
   const traitMap = new Map(brand.traits.map((trait) => [trait.key, trait]))
   const compactList = compactTraitKeys
     .map((key) => traitMap.get(key))
@@ -77,6 +79,20 @@ export function MutationStage({
   const progressPercent = Math.round(
     (Math.min(queueIndex + (currentTrait ? 1 : 0), allTraitRows.length) / allTraitRows.length) * 100,
   )
+
+  const directionChoices: Array<{
+    direction: StudioDirection
+    title: string
+    summary: string
+    isHero: boolean
+  }> = curated
+    ? [{ direction: curated.heroDirection, title: curated.hero.title, summary: curated.hero.summary, isHero: true }]
+    : studioDirections.map((direction) => ({
+        direction,
+        title: directionMeta[direction].name,
+        summary: directionMeta[direction].summary,
+        isHero: false,
+      }))
 
   useEffect(() => {
     setQueueIndex(0)
@@ -109,17 +125,28 @@ export function MutationStage({
       <div className="st-stage-head">
         <p className="st-eyebrow">
           <span className="st-signal" aria-hidden="true" />
-          step 2 · pick a direction
+          step 2 · hero concept flip
         </p>
         <h1 id="st-mutate-title" data-stage-title tabIndex={-1}>
-          Choose a direction for <em>{brand.name}</em>.
+          Flip the concept for <em>{brand.name}</em>.
         </h1>
         <p className="st-lead">{brand.offer}</p>
       </div>
 
+      {brand.before && (
+        <div className="st-panel st-before-strip">
+          <div className="st-dna-head">
+            <span className="st-eyebrow">before · real brand marketing today</span>
+            <span className="st-basis is-user">baseline</span>
+          </div>
+          <p className="st-before-quote">“{brand.before.tagline}”</p>
+          <p className="st-muted">{brand.before.positioning}</p>
+        </div>
+      )}
+
       <div className="st-panel st-dna-panel">
         <div className="st-dna-head">
-          <h2>Brand Profile</h2>
+          <h2>Brand DNA</h2>
           {brand.evidence ? (
             <a
               className="st-source-link"
@@ -131,12 +158,12 @@ export function MutationStage({
               source verified ↗
             </a>
           ) : (
-            <span className="st-basis is-user">manual brief</span>
+            <span className="st-basis is-user">curated brief</span>
           )}
         </div>
         {brand.evidence && <p className="st-evidence">{brand.evidence.detail}</p>}
 
-        {compactList.length > 0 ? (
+        {compactList.length > 0 && (
           <dl className="st-trait-summary">
             {compactList.map((trait) => (
               <div key={trait.key} className="st-trait-card">
@@ -148,10 +175,6 @@ export function MutationStage({
               </div>
             ))}
           </dl>
-        ) : (
-          <p className="st-hint">
-            Quick brief — pick a direction below, or fine-tune the brand details first.
-          </p>
         )}
 
         <details className="st-details">
@@ -234,7 +257,7 @@ export function MutationStage({
                 ) : (
                   <div key="queue-done" className="st-queue-card st-queue-done">
                     <p className="st-queue-done-title">All {allTraitRows.length} brand details reviewed.</p>
-                    <p className="st-hint">Pick a direction below to generate your ad, or review the queue again.</p>
+                    <p className="st-hint">Launch the Hero Concept Flip below, or review the queue again.</p>
                     <div className="st-queue-actions">
                       <button
                         type="button"
@@ -268,15 +291,14 @@ export function MutationStage({
         </div>
       )}
 
-      <div className="st-directions" role="group" aria-label="Mutation directions">
-        {studioDirections.map((direction) => {
-          const meta = directionMeta[direction]
+      <div className="st-directions" role="group" aria-label="Hero concept flip">
+        {directionChoices.map(({ direction, title, summary, isHero }) => {
           const isBusy = loading && activeDirection === direction
           return (
             <button
               key={direction}
               type="button"
-              className={`st-direction st-dir-${direction}`}
+              className={`st-direction st-dir-${direction}${isHero ? ' is-hero-direction' : ''}`}
               disabled={loading}
               onClick={() => onSelectDirection(direction)}
             >
@@ -284,8 +306,9 @@ export function MutationStage({
                 <DirectionPreviewIcon direction={direction} />
               </span>
               <span className="st-dir-copy">
-                <strong>{isBusy ? `Creating ${meta.name}…` : meta.name}</strong>
-                <small>{meta.summary}</small>
+                {isHero && <span className="st-dir-badge">Hero Concept Flip</span>}
+                <strong>{isBusy ? `Flipping ${title}…` : title}</strong>
+                <small>{summary}</small>
               </span>
               <span className="st-arrow" aria-hidden="true">
                 ↗
@@ -299,7 +322,7 @@ export function MutationStage({
         <div className="st-loading-bar" role="status">
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
             <span className="st-dots" aria-hidden="true"><i /><i /><i /></span>
-            Creating your ad concept…
+            Flipping brand theme & drafting visual concept…
           </span>
           <button type="button" className="st-text-btn" onClick={onCancel}>
             Cancel

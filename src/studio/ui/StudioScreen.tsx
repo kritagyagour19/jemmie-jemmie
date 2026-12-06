@@ -51,7 +51,6 @@ export default function StudioScreen({
   // Editor & team invite state
   const [draft, setDraft] = useState<BrandDraft | null>(null)
   const [editedAd, setEditedAd] = useState<AdCopy>({ headline: '', body: '', cta: '' })
-  const [switchingDirection, setSwitchingDirection] = useState<StudioDirection | null>(null)
   const [sharingBusy, setSharingBusy] = useState(false)
   const [shareError, setShareError] = useState('')
   const [sharePath, setSharePath] = useState<string | null>(null)
@@ -110,6 +109,31 @@ export default function StudioScreen({
       activeStep = 'team'
     }
   }
+
+  const activeBrandId =
+    activeShareState?.status === 'ready'
+      ? activeShareState.payload.creative.brandId ?? 'jammie'
+      : creatorStep === 'intake'
+        ? 'jammie'
+        : brand?.id ?? 'jammie'
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return
+    document.documentElement.dataset.brand = activeBrandId
+    const metaTheme = document.querySelector('meta[name="theme-color"]')
+    if (metaTheme) {
+      metaTheme.setAttribute(
+        'content',
+        activeBrandId === 'redbull'
+          ? '#062766'
+          : activeBrandId === 'lenskart'
+            ? '#EEF4F8'
+            : activeBrandId === 'apple'
+              ? '#FAF5ED'
+              : '#FFF4E2',
+      )
+    }
+  }, [activeBrandId])
 
   // Keep browser Back/Forward aligned with in-app studio steps
   useEffect(() => {
@@ -172,7 +196,6 @@ export default function StudioScreen({
     setIntakeLoading(false)
     setMutateLoading(false)
     setMutateDirection(null)
-    setSwitchingDirection(null)
     setSharingBusy(false)
     setTeamSubmitting(false)
   }
@@ -234,26 +257,6 @@ export default function StudioScreen({
         setMutateLoading(false)
         setMutateDirection(null)
       }
-    }
-  }
-
-  async function handleSwitchDirection(direction: StudioDirection) {
-    if (!draft) return
-    const controller = startAbortableRequest()
-    setSwitchingDirection(direction)
-    setShareError('')
-    try {
-      const nextDraft = await api.createDraft(draft.brand, direction, controller.signal)
-      if (controller.signal.aborted) return
-      setDraft(nextDraft)
-      setEditedAd({ ...nextDraft.ad })
-      setSharePath(null)
-    } catch (err) {
-      if (controller.signal.aborted || isAbortError(err)) return
-      const friendly = friendlyErrorMessage(err, 'Could not switch mutation direction.')
-      setShareError(friendly.message)
-    } finally {
-      if (abortRef.current === controller) setSwitchingDirection(null)
     }
   }
 
@@ -338,7 +341,7 @@ export default function StudioScreen({
   }
 
   return (
-    <div ref={shellRef} className="st-root">
+    <div ref={shellRef} className="st-root" data-brand={activeBrandId}>
       <div className="st-shell">
         <StudioHeader step={activeStep} homeHref={createBrandHref} onGoHome={handleStartOwnBrand} />
         <WaitlistBar referralUrl={referralUrl} onJammieClick={onJammieClick} />
@@ -419,14 +422,12 @@ export default function StudioScreen({
               sharingBusy={sharingBusy}
               shareError={shareError}
               sharePath={sharePath}
-              switchingDirection={switchingDirection}
               onAdChange={handleAdChange}
               onResetAd={() => {
                 setEditedAd({ ...draft.ad })
                 setSharePath(null)
                 setShareError('')
               }}
-              onSwitchDirection={(dir) => void handleSwitchDirection(dir)}
               onCreateTeamShare={handleCreateTeamShare}
               onOpenLocalShare={handleOpenLocalShare}
               onJammieClick={onJammieClick}

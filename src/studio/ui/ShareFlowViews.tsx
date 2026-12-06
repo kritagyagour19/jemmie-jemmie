@@ -71,15 +71,23 @@ export function TeamInviteView({
 
       <div className="st-studio-grid">
         <figure className="st-poster-frame">
-          <AdPoster
-            brandName={creative.brandName}
-            direction={creative.direction}
-            ad={creative.ad}
-            badgeLabel="ai draft"
-          />
+          {creative.posterUrl ? (
+            <img
+              src={creative.posterUrl}
+              alt={`${creative.brandName} — concept draft poster`}
+              className="st-poster-canvas st-poster-art"
+            />
+          ) : (
+            <AdPoster
+              brandName={creative.brandName}
+              direction={creative.direction}
+              ad={creative.ad}
+              badgeLabel="concept draft"
+            />
+          )}
           <figcaption>
-            <span>ai draft · {meta.name.toLowerCase()}</span>
-            <span>1080 × 1350 px</span>
+            <span>{creative.posterUrl ? 'unofficial design concept' : `ai draft · ${meta.name.toLowerCase()}`}</span>
+            <span>{creative.posterUrl ? 'curated flip' : '1080 × 1350 px'}</span>
           </figcaption>
         </figure>
 
@@ -182,13 +190,13 @@ export function ComparisonView({
   const activeAd =
     previewSide === 'team' ? { ...creative.ad, headline: edit.headline } : creative.ad
   const compareUrl = sharePath ? new URL(sharePath, location.origin).href : location.href
-  const winnerText =
+  const whatsappMessage =
     winner === 'team'
-      ? `Team Edit beat AI on ${creative.brandName}`
+      ? `Human copywriter actually smoked AI on ${creative.brandName} ("${edit.headline}"). Think AI got robbed? Cast your vote:`
       : winner === 'ai'
-        ? `AI Draft beat the Team Edit on ${creative.brandName}`
-        : `AI Draft vs. Team Edit for ${creative.brandName}`
-  const whatsappHref = buildWhatsappHref(`${winnerText} — which headline wins?`, compareUrl)
+        ? `Oof. AI just cooked our human copywriter on ${creative.brandName} ("${creative.ad.headline}" > "${edit.headline}"). Vote or defend our team:`
+        : `AI vs Humans on ${creative.brandName}: "${creative.ad.headline}" vs "${edit.headline}". Honestly—which hook embarrasses the other?`
+  const whatsappHref = buildWhatsappHref(whatsappMessage, compareUrl)
   const linkedinHref = buildLinkedinShareHref(compareUrl)
   const canDeviceShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
@@ -202,6 +210,17 @@ export function ComparisonView({
   }
 
   function downloadActivePng() {
+    if (previewSide === 'ai' && creative.posterUrl) {
+      const anchor = document.createElement('a')
+      anchor.href = creative.posterUrl
+      anchor.download = `${creative.brandName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-concept.jpg`
+      document.body.append(anchor)
+      anchor.click()
+      anchor.remove()
+      recordEvent('share_clicked', { channel: 'png' })
+      setFeedback('Downloaded Concept Poster.')
+      return
+    }
     const canvas = canvasRef.current
     if (!canvas) return
     const anchor = document.createElement('a')
@@ -236,12 +255,12 @@ export function ComparisonView({
     const data: ShareData = pngFile
       ? {
           title: `${creative.brandName} · ${previewSide === 'team' ? 'Team Edit' : 'AI Draft'}`,
-          text: `${winnerText} ${compareUrl}`,
+          text: `${whatsappMessage}\n\n${compareUrl}`,
           files: [pngFile],
         }
       : {
           title: `${creative.brandName} · AI vs. Team`,
-          text: `${winnerText} — which headline wins?`,
+          text: whatsappMessage,
           url: compareUrl,
         }
     if (!canDeviceShare) return
@@ -385,17 +404,25 @@ export function ComparisonView({
           </div>
 
           <figure className="st-poster-frame">
-            <AdPoster
-              canvasRef={canvasRef}
-              brandName={creative.brandName}
-              direction={creative.direction}
-              ad={activeAd}
-              badgeLabel={previewSide === 'team' ? 'team edit' : 'ai draft'}
-              onBlobReady={handleBlobReady}
-            />
+            {previewSide === 'ai' && creative.posterUrl ? (
+              <img
+                src={creative.posterUrl}
+                alt={`${creative.brandName} — concept draft poster`}
+                className="st-poster-canvas st-poster-art"
+              />
+            ) : (
+              <AdPoster
+                canvasRef={canvasRef}
+                brandName={creative.brandName}
+                direction={creative.direction}
+                ad={activeAd}
+                badgeLabel={previewSide === 'team' ? 'team edit' : 'concept draft'}
+                onBlobReady={handleBlobReady}
+              />
+            )}
             <figcaption>
-              <span>{previewSide === 'team' ? 'team edit preview' : 'ai draft preview'}</span>
-              <span>1080 × 1350 px</span>
+              <span>{previewSide === 'team' ? 'team edit preview' : 'concept draft preview'}</span>
+              <span>{previewSide === 'ai' && creative.posterUrl ? 'curated flip' : '1080 × 1350 px'}</span>
             </figcaption>
             <div className="st-poster-actions">
               <button type="button" className="st-btn st-btn-secondary" onClick={downloadActivePng}>

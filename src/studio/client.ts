@@ -1,6 +1,15 @@
 import { recordEvent, recordReferral } from '../session.ts'
-import { studioErrorCodes, type BrandDraft, type BrandProfile, type SharePayload, type StudioApi, type StudioErrorCode } from './contract.ts'
-import { createMockStudioApi } from './ui/studioModel.ts'
+import {
+  studioSharePath,
+  type BrandDraft,
+  type BrandProfile,
+  type SharePayload,
+  type ShareRoute,
+  type StudioApi,
+  type StudioErrorCode,
+} from './contract.ts'
+import { buildCuratedDraft, matchCuratedBrand } from './curatedBrands.ts'
+import { friendlyErrorMessage } from './ui/studioModel.ts'
 
 export class StudioRequestError extends Error {
   readonly code: StudioErrorCode
@@ -10,97 +19,133 @@ export class StudioRequestError extends Error {
   }
 }
 
-let devMockApi: StudioApi | null = null
-function getDevMockApi(): StudioApi {
-  if (!devMockApi) devMockApi = createMockStudioApi()
-  return devMockApi
+const SHARE_STORAGE_PREFIX = 'jammie-lab:curated-share:'
+
+function wait(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException('Aborted', 'AbortError'))
+      return
+    }
+    const timer = window.setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    function onAbort() {
+      window.clearTimeout(timer)
+      reject(new DOMException('Aborted', 'AbortError'))
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
 }
 
-function isDevMode(): boolean {
-  return Boolean((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV)
+function makeUuidV4(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID()
+  }
+  const hex = () => Math.floor(Math.random() * 0x10000).toString(16).padStart(4, '0')
+  return `${hex()}${hex()}-${hex()}-4${hex().slice(1)}-8${hex().slice(1)}-${hex()}${hex()}${hex()}`
 }
 
-class DevBackendUnavailableError extends Error {}
+function saveLocalShare(route: ShareRoute, payload: SharePayload) {
+  try {
+    localStorage.setItem(`${SHARE_STORAGE_PREFIX}${route.kind}:${route.token}`, JSON.stringify(payload))
+  } catch {
+    // Ignore storage quota issues in private browsing.
+  }
+}
 
-async function request<T>(path: string, signal?: AbortSignal, body?: unknown): Promise<T> {
-  const reply = await fetch('/api/' + path, body === undefined
-    ? { signal }
-    : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal })
-  if (isDevMode() && reply.status === 503) {
-    throw new DevBackendUnavailableError()
+function readLocalShare(route: ShareRoute): SharePayload | null {
+  try {
+    const raw = localStorage.getItem(`${SHARE_STORAGE_PREFIX}${route.kind}:${route.token}`)
+    return raw ? (JSON.parse(raw) as SharePayload) : null
+  } catch {
+    return null
   }
-  const data = await reply.json().catch(() => null)
-  if (!reply.ok || data === null) {
-    const code = data?.error?.code
-    throw new StudioRequestError(
-      studioErrorCodes.includes(code) ? code : 'GENERATION_UNAVAILABLE',
-      typeof data?.error?.message === 'string' ? data.error.message : 'The studio couldn’t complete that request.',
-    )
-  }
-  return data as T
 }
 
 export const studioApi: StudioApi = {
   async readBrand(input, signal) {
-    let profile: BrandProfile
-    try {
-      profile = await request<BrandProfile>('brand', signal, input)
-    } catch (err) {
-      if (err instanceof DevBackendUnavailableError) {
-        profile = await getDevMockApi().readBrand(input, signal)
-      } else {
-        throw err
-      }
+    await wait(950, signal)
+    const query = 'url' in input ? input.url : input.name
+    const matched = matchCuratedBrand(query)
+    if (!matched) {
+      throw new StudioRequestError(
+        'BRAND_UNREADABLE',
+        'Pick or paste Red Bull (redbull.com), Lenskart (lenskart.com), or Apple (apple.com).',
+      )
     }
+    const profile: BrandProfile = structuredClone(matched.profile)
     recordEvent('brand_submitted', {
       mode: 'url' in input ? 'url' : 'manual',
       source: new URLSearchParams(location.search).get('from') === 'share' ? 'share' : 'direct',
     })
     return profile
   },
+
   async createDraft(brand, direction, signal) {
-    let draft: BrandDraft
-    try {
-      draft = await request<BrandDraft>('draft', signal, { brand, direction })
-    } catch (err) {
-      if (err instanceof DevBackendUnavailableError) {
-        draft = await getDevMockApi().createDraft(brand, direction, signal)
-      } else {
-        throw err
-      }
-    }
+    await wait(850, signal)
+    const draft: BrandDraft = buildCuratedDraft(brand, direction)
     recordEvent('result_made', {
       direction,
       source: new URLSearchParams(location.search).get('from') === 'share' ? 'share' : 'direct',
     })
     return draft
   },
+
   async createShare(share, signal) {
-    let result: { path: string }
-    try {
-      result = await request<{ path: string }>('share', signal, share)
-    } catch (err) {
-      if (err instanceof DevBackendUnavailableError) {
-        result = await getDevMockApi().createShare(share, signal)
-      } else {
-        throw err
+    await wait(240, signal)
+    const token = makeUuidV4()
+    const route: ShareRoute = { kind: share.kind, token }
+    const path = studioSharePath(route)
+    saveLocalShare(route, share)
+
+    // Best-effort sync to hosted share storage in production without local dev 503 noise
+    if (!(import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV) {
+      try {
+        const reply = await fetch('/api/share', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(share),
+          signal,
+        })
+        if (reply.ok) {
+          const remote = (await reply.json().catch(() => null)) as { path?: string } | null
+          if (remote?.path) {
+            recordEvent('share_clicked', { channel: share.kind === 'team' ? 'team' : 'card' })
+            return { path: remote.path }
+          }
+        }
+      } catch {
+        // Fall back cleanly to local curated share storage.
       }
     }
+
     recordEvent('share_clicked', { channel: share.kind === 'team' ? 'team' : 'card' })
-    return result
+    return { path }
   },
-  async getShare({ kind, token }, signal) {
-    let share: SharePayload
-    try {
-      share = await request<SharePayload>('share?' + new URLSearchParams({ kind, token }), signal)
-    } catch (err) {
-      if (err instanceof DevBackendUnavailableError) {
-        share = await getDevMockApi().getShare({ kind, token }, signal)
-      } else {
-        throw err
-      }
+
+  async getShare(route, signal) {
+    const local = readLocalShare(route)
+    if (local) {
+      recordReferral(route.token)
+      return local
     }
-    recordReferral(token)
-    return share
+    try {
+      const reply = await fetch('/api/share?' + new URLSearchParams({ kind: route.kind, token: route.token }), { signal })
+      const data = await reply.json().catch(() => null)
+      if (reply.ok && data) {
+        recordReferral(route.token)
+        return data as SharePayload
+      }
+      const message = typeof data?.error?.message === 'string'
+        ? data.error.message
+        : friendlyErrorMessage(null, 'This shared challenge link could not be loaded.').message
+      throw new StudioRequestError('SHARE_NOT_FOUND', message)
+    } catch (err) {
+      if (err instanceof StudioRequestError) throw err
+      if (err instanceof Error && err.name === 'AbortError') throw err
+      throw new StudioRequestError('SHARE_NOT_FOUND', 'This challenge link could not be loaded.')
+    }
   },
 }

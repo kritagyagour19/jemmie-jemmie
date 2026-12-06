@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import type { BrandInput } from '../contract.ts'
-import { inferBrandNameFromUrl, normalizeBrandUrl, sampleBrands } from './studioModel.ts'
+import type { BrandInput, CuratedBrandId } from '../contract.ts'
+import { curatedBrands } from '../curatedBrands.ts'
+import { normalizeBrandUrl } from './studioModel.ts'
 
-const intakeLoadingSteps = ['Reading site', 'Mapping voice', 'Building angles']
+const intakeLoadingSteps = ['Reading brand', 'Mapping voice', 'Building flip']
+const step1Brands: CuratedBrandId[] = ['redbull', 'lenskart', 'apple']
 
 function ConceptDna() {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -99,17 +101,10 @@ function ConceptDna() {
 export type IntakeMode = 'url' | 'manual'
 
 export function BrandIntakeStage({
-  mode,
   urlValue,
-  nameValue,
-  offerValue,
   loading,
   error,
-  errorCode,
-  onModeChange,
   onUrlChange,
-  onNameChange,
-  onOfferChange,
   onSubmit,
   onCancel,
 }: {
@@ -146,7 +141,7 @@ export function BrandIntakeStage({
     }
     const id = window.setInterval(() => {
       setTickerIndex((prev) => (prev + 1) % intakeLoadingSteps.length)
-    }, 1200)
+    }, 550)
     return () => window.clearInterval(id)
   }, [loading])
 
@@ -154,50 +149,31 @@ export function BrandIntakeStage({
     event.preventDefault()
     setLocalError('')
 
-    if (mode === 'url') {
-      const normalized = normalizeBrandUrl(urlValue)
-      if (!normalized) {
-        setLocalError('Enter a valid HTTPS website like jammie.ai or switch to manual entry.')
-        return
-      }
-      onUrlChange(normalized)
-      onSubmit({ url: normalized })
+    const raw = urlValue.trim()
+    if (!raw) {
+      setLocalError('Pick Red Bull, Lenskart, or Apple below—or paste its link.')
       return
     }
 
-    const name = nameValue.trim()
-    const offer = offerValue.trim()
-    if (!name || !offer) {
-      setLocalError('Add both a brand name and a one-line offer to continue.')
+    const normalized = normalizeBrandUrl(raw)
+    if (!normalized) {
+      setLocalError('Enter a valid HTTPS link like https://redbull.com, https://lenskart.com, or https://apple.com.')
       return
     }
-    onSubmit({ name, offer })
+    onUrlChange(normalized)
+    onSubmit({ url: normalized })
   }
 
-  function applySample(sample: typeof sampleBrands[number]) {
+  function launchBrand(id: CuratedBrandId) {
     setLocalError('')
-    onNameChange(sample.name)
-    onOfferChange(sample.offer)
-    onModeChange('manual')
+    const url = curatedBrands[id].displayUrl
+    onUrlChange(url)
+    onSubmit({ url })
   }
 
   function clearInput() {
     setLocalError('')
-    if (mode === 'url') {
-      onUrlChange('')
-    } else {
-      onNameChange('')
-      onOfferChange('')
-    }
-  }
-
-  function switchToManualWithGuess() {
-    setLocalError('')
-    const guessed = inferBrandNameFromUrl(urlValue)
-    if (guessed && !nameValue.trim()) {
-      onNameChange(guessed)
-    }
-    onModeChange('manual')
+    onUrlChange('')
   }
 
   return (
@@ -205,45 +181,18 @@ export function BrandIntakeStage({
       <div className="st-stage-head">
         <p className="st-eyebrow">
           <span className="st-signal" aria-hidden="true" />
-          step 1 · add your brand
+          step 1 · choose or paste brand
         </p>
         <h1 id="st-intake-title" data-stage-title tabIndex={-1}>
-          Drop your brand.{' '}
+          Drop a brand.{' '}
           <span className="st-concept-lockup">
-            <em>Mutate the concept.</em>
+            <em>Flip the entire theme.</em>
             <ConceptDna />
           </span>
         </h1>
         <p className="st-lead">
-          Drop a link or write a quick line. We'll map out your brand, draft an ad concept, and let your team weigh in.
+          Select a brand below or paste its website link to flip the real campaign into a fresh concept.
         </p>
-      </div>
-
-      <div className="st-segmented" role="tablist" aria-label="Brand input method">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'url'}
-          className={mode === 'url' ? 'st-tab is-active' : 'st-tab'}
-          onClick={() => {
-            setLocalError('')
-            onModeChange('url')
-          }}
-        >
-          Website URL
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={mode === 'manual'}
-          className={mode === 'manual' ? 'st-tab is-active' : 'st-tab'}
-          onClick={() => {
-            setLocalError('')
-            onModeChange('manual')
-          }}
-        >
-          Manual entry
-        </button>
       </div>
 
       <p className="st-intake-tagline">
@@ -252,100 +201,48 @@ export function BrandIntakeStage({
       </p>
 
       <form className="st-panel st-form" onSubmit={handleSubmit} noValidate>
-        <div className="st-samples">
-          <span className="st-samples-label">Quick demos:</span>
-          <div className="st-chip-row">
-            {sampleBrands.map((sample) => {
-              const isSelected =
-                (mode === 'manual' && nameValue === sample.name && offerValue === sample.offer) ||
-                (mode === 'url' && urlValue === sample.url)
-              return (
+        <label className="st-field">
+          <span className="st-field-row">
+            <span>Brand website URL</span>
+            {urlValue && !loading && (
+              <button type="button" className="st-inline-clear" onClick={clearInput}>
+                Clear
+              </button>
+            )}
+          </span>
+          <input
+            type="url"
+            inputMode="url"
+            autoComplete="url"
+            placeholder="https://redbull.com"
+            value={urlValue}
+            disabled={loading}
+            onChange={(event) => {
+              setLocalError('')
+              onUrlChange(event.target.value)
+            }}
+          />
+          <div className="st-brand-text-row">
+            <span className="st-samples-label">Try:</span>
+            {step1Brands.map((id, idx) => (
+              <span key={id} className="st-brand-text-item">
+                {idx > 0 && <span className="st-brand-sep" aria-hidden="true">·</span>}
                 <button
-                  key={sample.label}
                   type="button"
-                  aria-pressed={isSelected}
-                  className={isSelected ? 'st-chip is-selected' : 'st-chip'}
-                  onClick={() => applySample(sample)}
+                  className="st-brand-link"
+                  disabled={loading}
+                  onClick={() => launchBrand(id)}
                 >
-                  {sample.label}
+                  {curatedBrands[id].profile.name}
                 </button>
-              )
-            })}
-          </div>
-        </div>
-
-        {mode === 'url' ? (
-          <label className="st-field">
-            <span className="st-field-row">
-              <span>Brand website URL</span>
-              {urlValue && !loading && (
-                <button type="button" className="st-inline-clear" onClick={clearInput}>
-                  Clear
-                </button>
-              )}
-            </span>
-            <input
-              type="url"
-              inputMode="url"
-              autoComplete="url"
-              placeholder="https://jammie.ai"
-              value={urlValue}
-              disabled={loading}
-              onChange={(event) => {
-                setLocalError('')
-                onUrlChange(event.target.value)
-              }}
-            />
-            <span className="st-hint">Paste any public HTTPS storefront or landing page (e.g. jammie.ai).</span>
-          </label>
-        ) : (
-          <div className="st-stack">
-            <label className="st-field">
-              <span className="st-field-row">
-                <span>Brand or creator name</span>
-                {(nameValue || offerValue) && !loading && (
-                  <button type="button" className="st-inline-clear" onClick={clearInput}>
-                    Clear
-                  </button>
-                )}
               </span>
-              <input
-                type="text"
-                maxLength={48}
-                placeholder="e.g. Pocket Orbit"
-                value={nameValue}
-                disabled={loading}
-                onChange={(event) => {
-                  setLocalError('')
-                  onNameChange(event.target.value)
-                }}
-              />
-            </label>
-            <label className="st-field">
-              <span>One-line offer</span>
-              <textarea
-                rows={3}
-                maxLength={180}
-                placeholder="e.g. Refillable pocket notebooks built for messy sketches on the move."
-                value={offerValue}
-                disabled={loading}
-                onChange={(event) => {
-                  setLocalError('')
-                  onOfferChange(event.target.value)
-                }}
-              />
-            </label>
+            ))}
           </div>
-        )}
+        </label>
 
         {displayedError && (
           <div className="st-alert" role="alert">
             <p>{displayedError}</p>
-            {mode === 'url' && (errorCode === 'BRAND_UNREADABLE' || localError) && (
-              <button type="button" className="st-text-btn" onClick={switchToManualWithGuess}>
-                Switch to manual entry instead →
-              </button>
-            )}
           </div>
         )}
 
@@ -358,7 +255,7 @@ export function BrandIntakeStage({
               </>
             ) : (
               <>
-                <span>Continue</span>
+                <span>Scan Brand & Flip Theme</span>
                 <span aria-hidden="true" className="st-arrow">↗</span>
               </>
             )}

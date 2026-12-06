@@ -74,12 +74,11 @@ test('error helpers map StudioErrorCode values to actionable messages', async ()
   assert.match(notFound.message, /not be found/i)
 })
 
-test('intake stage includes tagline between mode toggle and form and unclipped preview GIF dimensions', () => {
+test('intake stage includes tagline, revolving helix, clickable curated brands, and unclipped preview GIF dimensions', () => {
   const stageSource = fs.readFileSync(new URL('../src/studio/ui/BrandIntakeStage.tsx', import.meta.url), 'utf8')
-  const tabIndex = stageSource.indexOf('role="tablist"')
   const taglineIndex = stageSource.indexOf('You are few steps away...')
   const formIndex = stageSource.indexOf('<form className="st-panel st-form"')
-  assert.ok(tabIndex > -1 && taglineIndex > tabIndex && formIndex > taglineIndex)
+  assert.ok(taglineIndex > -1 && formIndex > taglineIndex)
   assert.ok(stageSource.includes('<ConceptDna />'))
 
   const gifHeader = fs.readFileSync(new URL('../public/jammie-preview.gif', import.meta.url)).subarray(0, 10)
@@ -118,10 +117,11 @@ test('resolveJammieUrl falls back to https://jammie.ai/ and keeps configured ref
   assert.ok(shareSource.includes('resolveJammieUrl(referralUrl)'))
 })
 
-test('quick demo chips apply selected red/white styling when clicked', () => {
+test('intake renders clickable brand links for Red Bull, Lenskart, and Apple', () => {
   const stageSource = fs.readFileSync(new URL('../src/studio/ui/BrandIntakeStage.tsx', import.meta.url), 'utf8')
   const cssSource = fs.readFileSync(new URL('../src/studio/ui/studio.css', import.meta.url), 'utf8')
-  assert.ok(stageSource.includes("isSelected ? 'st-chip is-selected' : 'st-chip'"))
+  assert.ok(stageSource.includes("const step1Brands: CuratedBrandId[] = ['redbull', 'lenskart', 'apple']"))
+  assert.ok(stageSource.includes('className="st-brand-link"'))
   assert.match(cssSource, /\.st-chip\.is-selected[\s\S]*color:\s*#ffffff;[\s\S]*background:\s*var\(--st-jam\);/)
 })
 
