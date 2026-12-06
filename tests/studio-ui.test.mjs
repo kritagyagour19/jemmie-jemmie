@@ -150,3 +150,12 @@ test('intake stage fine-tune details uses sequential one-by-one queue right afte
   assert.match(cssSource, /@keyframes st-statement-blink/)
   assert.match(cssSource, /\.st-queue-loader/)
 })
+
+test('studio client calls backend /api/brand and /api/draft for non-curated URLs and supports manual fallback', () => {
+  const clientSource = fs.readFileSync(new URL('../src/studio/client.ts', import.meta.url), 'utf8')
+  const intakeSource = fs.readFileSync(new URL('../src/studio/ui/BrandIntakeStage.tsx', import.meta.url), 'utf8')
+  assert.ok(clientSource.includes("'/api/brand'"))
+  assert.ok(clientSource.includes("'/api/draft'"))
+  assert.ok(intakeSource.includes("onModeChange('manual')"))
+  assert.ok(intakeSource.includes('enter manually'))
+})

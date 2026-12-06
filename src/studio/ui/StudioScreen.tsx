@@ -129,9 +129,9 @@ export default function StudioScreen({
       metaTheme.setAttribute(
         'content',
         activeBrandId === 'redbull'
-          ? '#062766'
+          ? '#001D4A'
           : activeBrandId === 'lenskart'
-            ? '#EEF4F8'
+            ? '#EDF5FC'
             : activeBrandId === 'apple'
               ? '#FAF5ED'
               : '#FFF4E2',

@@ -9,8 +9,8 @@ import {
   type StudioApi,
   type StudioErrorCode,
 } from './contract.ts'
-import { buildCuratedDraft, matchCuratedBrand } from './curatedBrands.ts'
-import { friendlyErrorMessage } from './ui/studioModel.ts'
+import { buildCuratedDraft, curatedBrands, matchCuratedBrand } from './curatedBrands.ts'
+import { createMockStudioApi, friendlyErrorMessage } from './ui/studioModel.ts'
 
 export class StudioRequestError extends Error {
   readonly code: StudioErrorCode
@@ -21,6 +21,8 @@ export class StudioRequestError extends Error {
 }
 
 const SHARE_STORAGE_PREFIX = 'jammie-lab:curated-share:'
+const isDev = Boolean((import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV)
+const devFallbackApi = createMockStudioApi({ delayMs: 450 })
 
 function wait(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -65,33 +67,80 @@ function readLocalShare(route: ShareRoute): SharePayload | null {
   }
 }
 
+function referralSource(): 'share' | 'direct' {
+  return new URLSearchParams(location.search).get('from') === 'share' ? 'share' : 'direct'
+}
+
+async function postStudioJson<T>(
+  endpoint: '/api/brand' | '/api/draft',
+  payload: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
+  const reply = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal,
+  })
+  const data = await reply.json().catch(() => null)
+  if (!reply.ok || !data) {
+    const code = (data?.error?.code as StudioErrorCode | undefined) ?? 'GENERATION_UNAVAILABLE'
+    const message =
+      typeof data?.error?.message === 'string'
+        ? data.error.message
+        : friendlyErrorMessage({ code }, 'Studio request could not complete. Try again.').message
+    throw new StudioRequestError(code, message)
+  }
+  return data as T
+}
+
 export const studioApi: StudioApi = {
   async readBrand(input, signal) {
-    await wait(950, signal)
     const query = 'url' in input ? input.url : input.name
-    const matched = matchCuratedBrand(query)
-    if (!matched) {
-      throw new StudioRequestError(
-        'BRAND_UNREADABLE',
-        'Pick or paste Red Bull (redbull.com), Lenskart (lenskart.com), or Apple (apple.com).',
-      )
+    const matched = 'url' in input ? matchCuratedBrand(query) : null
+    if (matched) {
+      await wait(950, signal)
+      const profile: BrandProfile = structuredClone(matched.profile)
+      recordEvent('brand_submitted', { mode: 'url', source: referralSource() })
+      return profile
     }
-    const profile: BrandProfile = structuredClone(matched.profile)
-    recordEvent('brand_submitted', {
-      mode: 'url' in input ? 'url' : 'manual',
-      source: new URLSearchParams(location.search).get('from') === 'share' ? 'share' : 'direct',
-    })
-    return profile
+
+    try {
+      const profile = await postStudioJson<BrandProfile>('/api/brand', input, signal)
+      recordEvent('brand_submitted', { mode: 'url' in input ? 'url' : 'manual', source: referralSource() })
+      return profile
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') throw err
+      if (isDev && err instanceof StudioRequestError && err.code === 'GENERATION_UNAVAILABLE') {
+        const fallback = await devFallbackApi.readBrand(input, signal)
+        recordEvent('brand_submitted', { mode: 'url' in input ? 'url' : 'manual', source: referralSource() })
+        return fallback
+      }
+      throw err
+    }
   },
 
   async createDraft(brand, direction, signal) {
-    await wait(850, signal)
-    const draft: BrandDraft = buildCuratedDraft(brand, direction)
-    recordEvent('result_made', {
-      direction,
-      source: new URLSearchParams(location.search).get('from') === 'share' ? 'share' : 'direct',
-    })
-    return draft
+    if (brand.id && brand.id in curatedBrands) {
+      await wait(850, signal)
+      const draft: BrandDraft = buildCuratedDraft(brand, direction)
+      recordEvent('result_made', { direction, source: referralSource() })
+      return draft
+    }
+
+    try {
+      const draft = await postStudioJson<BrandDraft>('/api/draft', { brand, direction }, signal)
+      recordEvent('result_made', { direction, source: referralSource() })
+      return draft
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') throw err
+      if (isDev && err instanceof StudioRequestError && err.code === 'GENERATION_UNAVAILABLE') {
+        const fallback = await devFallbackApi.createDraft(brand, direction, signal)
+        recordEvent('result_made', { direction, source: referralSource() })
+        return fallback
+      }
+      throw err
+    }
   },
 
   async createShare(share, signal) {
@@ -102,7 +151,7 @@ export const studioApi: StudioApi = {
     saveLocalShare(route, share)
 
     // Best-effort sync to hosted share storage in production without local dev 503 noise
-    if (!(import.meta as ImportMeta & { env?: { DEV?: boolean } }).env?.DEV) {
+    if (!isDev) {
       try {
         const reply = await fetch('/api/share', {
           method: 'POST',
@@ -148,7 +197,7 @@ export const studioApi: StudioApi = {
     } catch (err) {
       if (err instanceof StudioRequestError) throw err
       if (err instanceof Error && err.name === 'AbortError') throw err
-      throw new StudioRequestError('SHARE_NOT_FOUND', 'This challenge link could not be loaded.')
+      throw new StudioRequestError('SHARE_NOT_FOUND', friendlyErrorMessage(null, 'This shared challenge link could not be loaded.').message)
     }
   },
 }

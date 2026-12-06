@@ -1,5 +1,5 @@
 import { traitKeys, type BrandDraft, type BrandProfile, type StudioDirection } from '../../src/studio/contract.ts'
-import { cleanText, object, parseAd, parseProfile, publicBrandUrl, StudioError } from './validation.ts'
+import { object, parseAd, parseProfile, publicBrandUrl, StudioError } from './validation.ts'
 
 export type GeminiConfig = { key?: string; model?: string }
 
@@ -80,6 +80,13 @@ async function query(config: GeminiConfig, input: string, responseSchema: object
   return { output: object(output), steps, textBlocks }
 }
 
+function fitText(value: unknown, limit: number): string | null {
+  if (typeof value !== 'string') return null
+  const text = value.replace(/\s+/g, ' ').trim()
+  if (!text) return null
+  return text.length <= limit ? text : `${text.slice(0, limit - 1).trimEnd()}…`
+}
+
 export async function readWebsite(config: GeminiConfig, url: string, signal?: AbortSignal): Promise<BrandProfile> {
   const { output, steps, textBlocks } = await query(config, [
     'Read only this public brand or product page using URL Context:',
@@ -100,8 +107,23 @@ export async function readWebsite(config: GeminiConfig, url: string, signal?: Ab
       return cited && new URL(cited).hostname.replace(/^www\./, '') === new URL(url).hostname.replace(/^www\./, '')
     })
 
-  const profile = output?.readable === true && (readSucceeded || sourceCitation) && cleanText(output.detail, 200)
-    ? parseProfile({ ...output, evidence: { detail: output.detail, sourceUrl: url } })
+  const fittedName = fitText(output?.name, 64)
+  const fittedOffer = fitText(output?.offer, 240)
+  const fittedDetail = fitText(output?.detail, 200)
+  const fittedTraits = Array.isArray(output?.traits)
+    ? output.traits.map((row) => {
+        const entry = object(row)
+        return entry ? { ...entry, value: fitText(entry.value, 180) ?? '' } : row
+      })
+    : []
+
+  const profile = output?.readable === true && (readSucceeded || sourceCitation) && fittedName && fittedOffer && fittedDetail
+    ? parseProfile({
+        name: fittedName,
+        offer: fittedOffer,
+        traits: fittedTraits,
+        evidence: { detail: fittedDetail, sourceUrl: url },
+      })
     : null
   if (!profile) throw new StudioError(422, 'BRAND_UNREADABLE', 'We couldn’t pin down the offer. Try a product page or tell us what you sell.')
   return profile
@@ -125,11 +147,16 @@ export async function draftAd(config: GeminiConfig, brand: BrandProfile, directi
     JSON.stringify(brand),
   ].join('\n'), draftSchema, false, signal)
   const mutation = object(output?.mutation)
-  const before = cleanText(mutation?.before, 180)
-  const after = cleanText(mutation?.after, 180)
-  const rationale = cleanText(mutation?.rationale, 240)
-  const suggestedTest = cleanText(mutation?.suggestedTest, 240)
-  const ad = parseAd(output?.ad)
+  const before = fitText(mutation?.before, 180)
+  const after = fitText(mutation?.after, 180)
+  const rationale = fitText(mutation?.rationale, 240)
+  const suggestedTest = fitText(mutation?.suggestedTest, 240)
+  const rawAd = object(output?.ad)
+  const ad = parseAd(rawAd ? {
+    headline: fitText(rawAd.headline, 100) ?? '',
+    body: fitText(rawAd.body, 170) ?? '',
+    cta: fitText(rawAd.cta, 32) ?? '',
+  } : undefined)
   if (!before || !after || !rationale || !suggestedTest || !ad) {
     throw new StudioError(502, 'GENERATION_UNAVAILABLE', 'The AI draft was incomplete. Try again.')
   }

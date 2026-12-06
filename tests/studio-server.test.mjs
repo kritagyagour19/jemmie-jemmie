@@ -138,3 +138,24 @@ test('share validation preserves curated brandId and local poster paths while re
   assert.equal(stripped?.creative.brandId, undefined)
   assert.equal(stripped?.creative.posterUrl, undefined)
 })
+
+test('verbose Gemini site responses clamp cleanly instead of failing with BRAND_UNREADABLE', async (t) => {
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    if (String(url).includes('/rpc/')) return Response.json(true)
+    return answer({
+      readable: true,
+      name: 'Verbose Brand Studio',
+      offer: 'A'.repeat(275),
+      detail: 'B'.repeat(230),
+      traits: [{ key: 'positioning', basis: 'website', value: 'C'.repeat(210) }],
+    }, { type: 'url_context_result', results: [{ status: 'success' }] })
+  })
+
+  const result = await post('brand', { url: 'https://verbose.example.com' }, configured)
+  assert.equal(result.status, 200)
+  const profile = await result.json()
+  assert.equal(profile.name, 'Verbose Brand Studio')
+  assert.ok(profile.offer.length <= 240)
+  assert.ok(profile.evidence.detail.length <= 200)
+  assert.ok(profile.traits[0].value.length <= 180)
+})

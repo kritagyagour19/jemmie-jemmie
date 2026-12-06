@@ -57,31 +57,31 @@ html[data-theme='jam'] body {
 
 .st-root[data-brand='redbull'] {
   color-scheme: dark;
-  --st-page: #062766;
-  --st-surface: #0e3784;
-  --st-surface-raised: #14449c;
-  --st-line: #2f5fb5;
+  --st-page: #001d4a;
+  --st-surface: #c4cbd4;
+  --st-surface-raised: #ffffff;
+  --st-line: #c4cbd4;
   --st-text: #ffffff;
-  --st-muted: #c9dbff;
-  --st-cream: #062766;
-  --st-crust: #f5c400;
-  --st-jam: #e11d2e;
-  --st-jam-ink: #ffd84d;
-  --st-cyan: #f5c400;
-  --st-purple: #f5c400;
+  --st-muted: #c4cbd4;
+  --st-cream: #001d4a;
+  --st-crust: #ffcc00;
+  --st-jam: #db0a40;
+  --st-jam-ink: #ffcc00;
+  --st-cyan: #c4cbd4;
+  --st-purple: #ffcc00;
 }
 
 .st-root[data-brand='redbull']::before {
   background-image:
-    radial-gradient(56% 42% at 18% -4%, rgba(245, 196, 0, .2), transparent 70%),
-    radial-gradient(50% 36% at 86% -2%, rgba(225, 29, 46, .22), transparent 72%),
-    radial-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px);
+    radial-gradient(46% 36% at 50% 4%, rgba(255, 204, 0, .18), transparent 68%),
+    radial-gradient(50% 38% at 88% 4%, rgba(219, 10, 64, .12), transparent 72%),
+    radial-gradient(rgba(196, 203, 212, .085) 1px, transparent 1px);
 }
 
 html[data-brand='redbull'],
 html[data-brand='redbull'] body {
   color-scheme: dark;
-  background-color: #062766;
+  background-color: #001d4a;
   color: #ffffff;
 }
 
@@ -92,31 +92,31 @@ html[data-brand='apple'] body {
 }
 
 .st-root[data-brand='lenskart'] {
-  --st-page: #eef4f8;
-  --st-surface: #dfeaf2;
+  --st-page: #edf5fc;
+  --st-surface: #dceaf7;
   --st-surface-raised: #ffffff;
-  --st-line: #bdd0e0;
-  --st-text: #071a40;
-  --st-muted: #3d5275;
-  --st-cream: #eef4f8;
-  --st-crust: #0099a8;
-  --st-jam: #00778a;
-  --st-jam-ink: #005b6b;
-  --st-cyan: #00778a;
-  --st-purple: #071a40;
+  --st-line: #b4cde6;
+  --st-text: #062758;
+  --st-muted: #34527d;
+  --st-cream: #fff5de;
+  --st-crust: #0077b6;
+  --st-jam: #e04d31;
+  --st-jam-ink: #b83219;
+  --st-cyan: #0077b6;
+  --st-purple: #062758;
 }
 
 .st-root[data-brand='lenskart']::before {
   background-image:
-    radial-gradient(60% 42% at 14% -4%, rgba(0, 153, 168, .12), transparent 70%),
-    radial-gradient(50% 36% at 86% 0%, rgba(7, 26, 64, .08), transparent 72%),
-    radial-gradient(rgba(7, 26, 64, .06) 1px, transparent 1px);
+    radial-gradient(60% 42% at 14% -4%, rgba(0, 119, 182, .14), transparent 70%),
+    radial-gradient(50% 36% at 86% 0%, rgba(224, 77, 49, .12), transparent 72%),
+    radial-gradient(rgba(6, 39, 88, .06) 1px, transparent 1px);
 }
 
 html[data-brand='lenskart'],
 html[data-brand='lenskart'] body {
-  background-color: #eef4f8;
-  color: #071a40;
+  background-color: #edf5fc;
+  color: #062758;
 }
 
 .st-root::before {
@@ -1585,120 +1585,266 @@ html[data-brand='lenskart'] body {
   object-fit: cover;
 }
 
+.st-root[data-brand='redbull'] .st-header {
+  border-bottom-color: rgba(196, 203, 212, .35);
+}
+
+.st-root[data-brand='redbull'] .st-identity-label {
+  border-left-color: rgba(196, 203, 212, .35);
+  color: #ffffff;
+}
+
+.st-root[data-brand='redbull'] .st-steps .is-active {
+  color: #ffcc00;
+}
+
+.st-root[data-brand='redbull'] .st-panel,
+.st-root[data-brand='redbull'] .st-direction,
+.st-root[data-brand='redbull'] .st-queue-card,
+.st-root[data-brand='redbull'] .st-loading-bar {
+  --st-text: #001d4a;
+  --st-muted: #213a63;
+  --st-jam-ink: #a80630;
+  --st-purple: #001d4a;
+  background: linear-gradient(155deg, #d7dde4, #c4cbd4 62%, #b6bec9);
+  border-color: #c4cbd4;
+  color: #001d4a;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .68), 0 14px 30px rgba(0, 10, 30, .28);
+}
+
 .st-root[data-brand='redbull'] input,
 .st-root[data-brand='redbull'] textarea {
-  background: #08204f;
-  border-color: #3a68bf;
-  color: #ffffff;
+  background: #ffffff;
+  border-color: rgba(0, 29, 74, .24);
+  color: #001d4a;
+}
+
+.st-root[data-brand='redbull'] input:focus-visible,
+.st-root[data-brand='redbull'] textarea:focus-visible {
+  background: #ffffff;
+  border-color: #db0a40;
 }
 
 .st-root[data-brand='redbull'] input::placeholder,
 .st-root[data-brand='redbull'] textarea::placeholder {
-  color: #9bb6ea;
+  color: #465b7d;
+}
+
+.st-root[data-brand='redbull'] .st-signal {
+  background: #ffcc00;
+  box-shadow: 0 0 8px rgba(255, 204, 0, .7);
+}
+
+.st-root[data-brand='redbull'] .st-queue-progress-fill {
+  background: linear-gradient(90deg, #db0a40, #ffcc00);
+}
+
+.st-root[data-brand='redbull'] .st-intake-tagline-text {
+  background: linear-gradient(92deg, #001d4a 12%, #db0a40 68%, #9e7400 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .st-root[data-brand='redbull'] .st-tab.is-active,
-.st-root[data-brand='redbull'] .st-btn-primary,
-.st-root[data-brand='redbull'] .st-chip.is-selected,
-.st-root[data-brand='redbull'] .st-shift-pill {
-  background: #f5c400;
-  color: #062766;
-  border-color: #f5c400;
+.st-root[data-brand='redbull'] .st-btn-primary {
+  background: #001d4a;
+  color: #ffffff;
+  border-color: #001d4a;
 }
 
 .st-root[data-brand='redbull'] .st-btn-primary:not(:disabled):hover {
-  background: #ffd84d;
+  background: #0a2d6b;
+  border-color: #0a2d6b;
+}
+
+.st-root[data-brand='redbull'] .st-shift-pill,
+.st-root[data-brand='redbull'] .st-dir-badge {
+  background: #ffcc00;
+  color: #001d4a;
+  border-color: #ffcc00;
 }
 
 .st-root[data-brand='redbull'] .st-btn-cherry {
-  background: #e11d2e;
+  background: #db0a40;
   color: #ffffff;
+  border-color: #db0a40;
+}
+
+.st-root[data-brand='redbull'] .st-btn-cherry:not(:disabled):hover {
+  background: #b50734;
+  border-color: #b50734;
+}
+
+.st-root[data-brand='redbull'] .st-btn-cherry:disabled {
+  background: #9ea8b6;
+  color: #36455d;
+  border-color: #9ea8b6;
 }
 
 .st-root[data-brand='redbull'] .st-btn-secondary {
-  background: #14449c;
-  border-color: #f5c400;
-  color: #ffffff;
+  background: #ffffff;
+  border-color: #c4cbd4;
+  color: #001d4a;
 }
 
-.st-root[data-brand='redbull'] .st-stage-head h1 em {
-  color: #f5c400;
+.st-root[data-brand='redbull'] .st-btn-secondary:not(:disabled):hover {
+  background: #c4cbd4;
+  border-color: #ffcc00;
+  color: #001d4a;
 }
 
-.st-root[data-brand='redbull'] .st-dir-premium { --st-dir-color: #ffd84d; --st-dir-bg: rgba(245, 196, 0, .14); }
-.st-root[data-brand='redbull'] .st-dir-new-audience { --st-dir-color: #8af7d4; --st-dir-bg: rgba(138, 247, 212, .12); }
-.st-root[data-brand='redbull'] .st-dir-playful { --st-dir-color: #ff949e; --st-dir-bg: rgba(225, 29, 46, .2); }
+.st-root[data-brand='redbull'] .st-chip {
+  background: #ffffff;
+  border-color: #c4cbd4;
+  color: #001d4a;
+}
 
-.st-root[data-brand='redbull'] .st-dir-symbol {
-  border-color: rgba(255, 255, 255, .2);
-  background: #08204f;
+.st-root[data-brand='redbull'] .st-chip:hover {
+  background: #ffcc00;
+  border-color: #ffcc00;
+  color: #001d4a;
+}
+
+.st-root[data-brand='redbull'] .st-trait-card {
+  background: #ffffff;
+  border-color: rgba(0, 29, 74, .18);
+}
+
+.st-root[data-brand='redbull'] .st-source-link {
+  background: #ffffff;
+  border-color: rgba(0, 29, 74, .2);
+  color: #a80630;
+}
+
+.st-root[data-brand='redbull'] .st-basis {
+  background: #eef1f5;
+  border-color: #c4cbd4;
+  color: #001d4a;
 }
 
 .st-root[data-brand='redbull'] .st-basis.is-website {
-  color: #8af7d4;
-  border-color: rgba(138, 247, 212, .35);
-  background: rgba(138, 247, 212, .1);
+  color: #0f4d3f;
+  border-color: rgba(15, 77, 63, .3);
+  background: #dff3ed;
 }
 
 .st-root[data-brand='redbull'] .st-basis.is-inferred {
-  color: #ffd84d;
-  border-color: rgba(245, 196, 0, .4);
-  background: rgba(245, 196, 0, .12);
+  color: #001d4a;
+  border-color: #e0b300;
+  background: rgba(255, 204, 0, .38);
 }
 
 .st-root[data-brand='redbull'] .st-basis.is-user {
   color: #ffffff;
-  border-color: rgba(255, 255, 255, .28);
-  background: rgba(255, 255, 255, .1);
+  border-color: #db0a40;
+  background: #db0a40;
+}
+
+.st-root[data-brand='redbull'] .st-stage-head h1 em {
+  color: #db0a40;
+  text-shadow: 0 2px 18px rgba(219, 10, 64, .35);
+}
+
+.st-root[data-brand='redbull'] .st-lead {
+  color: #ffffff;
+}
+
+.st-root[data-brand='redbull'] .st-direction:not(:disabled):hover {
+  background: linear-gradient(155deg, #ffffff, #d7dde4 65%, #c4cbd4);
+  border-color: #ffcc00;
+  box-shadow: 0 12px 28px rgba(0, 10, 30, .34), 0 0 18px rgba(255, 204, 0, .25);
+}
+
+.st-root[data-brand='redbull'] .st-hero-direction,
+.st-root[data-brand='redbull'] .is-hero-direction {
+  background: linear-gradient(145deg, #e2e6ec, #c4cbd4 64%, #d6d0ac);
+  border-color: #ffcc00;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), 0 14px 32px rgba(0, 10, 30, .32);
+}
+
+.st-root[data-brand='redbull'] .st-dir-playful {
+  --st-dir-color: #a80630;
+  --st-dir-bg: rgba(255, 204, 0, .18);
+  --st-dir-glow: rgba(255, 204, 0, .3);
+}
+
+.st-root[data-brand='redbull'] .st-dir-symbol {
+  border-color: rgba(0, 29, 74, .2);
+  background: #ffffff;
+}
+
+.st-root[data-brand='redbull'] .st-poster-canvas {
+  border: 2px solid #c4cbd4;
+  box-shadow: 0 20px 44px rgba(0, 10, 30, .48);
+}
+
+.st-root[data-brand='redbull'] .st-poster-frame figcaption {
+  color: #ffffff;
 }
 
 .st-root[data-brand='redbull'] .st-ba-card.is-after,
 .st-root[data-brand='redbull'] .st-compare-card.is-team-win {
-  background: #132564;
-  border-color: #f5c400;
+  background: linear-gradient(148deg, #ffffff, #d7dde4 64%, #e2dcba);
+  border-color: #ffcc00;
+}
+
+.st-root[data-brand='redbull'] .st-cta-pill-tag {
+  background: #ffffff;
+  border-color: rgba(0, 29, 74, .22);
+  color: #001d4a;
 }
 
 .st-root[data-brand='redbull'] .st-jammie-cta {
-  background: linear-gradient(145deg, #1b225c, #0e3784);
-  border-color: #e11d2e;
-}
-
-.st-root[data-brand='redbull'] .st-source-link {
-  border-color: rgba(245, 196, 0, .45);
-  background: rgba(245, 196, 0, .12);
-}
-
-.st-root[data-brand='redbull'] .st-alert {
-  border-color: rgba(255, 138, 149, .6);
-  background: rgba(225, 29, 46, .24);
-  color: #ffd84d;
+  background: linear-gradient(148deg, #d7dde4, #c4cbd4 64%, #d0ced1);
+  border-color: #c4cbd4;
 }
 
 .st-root[data-brand='redbull'] .st-waitlist-bar,
 .st-root[data-brand='redbull'] .st-waitlist-bar.is-stuck {
-  background: linear-gradient(135deg, rgba(14, 55, 132, .94), rgba(6, 39, 102, .96));
-  border-color: #f5c400;
+  background: linear-gradient(135deg, rgba(0, 29, 74, .92), rgba(0, 21, 56, .95));
+  border-color: #c4cbd4;
+  box-shadow: 0 12px 28px rgba(0, 10, 30, .38);
+}
+
+.st-root[data-brand='redbull'] .st-waitlist-text {
+  color: #ffffff;
+}
+
+.st-root[data-brand='redbull'] .st-waitlist-sub {
+  color: #c4cbd4;
+}
+
+.st-root[data-brand='redbull'] .st-waitlist-btn {
+  background: #db0a40;
+  color: #ffffff;
+  border-color: #db0a40;
+}
+
+.st-root[data-brand='redbull'] .st-waitlist-btn:not(:disabled):hover {
+  background: #b50734;
+  border-color: #b50734;
 }
 
 .st-root[data-brand='lenskart'] .st-waitlist-bar,
 .st-root[data-brand='lenskart'] .st-waitlist-bar.is-stuck {
-  background: linear-gradient(135deg, rgba(223, 234, 242, .94), rgba(255, 255, 255, .96));
-  border-color: #0099a8;
+  background: linear-gradient(135deg, rgba(220, 234, 247, .94), rgba(255, 255, 255, .96));
+  border-color: #0077b6;
 }
 
 .st-root[data-brand='redbull'] .st-duel-hero {
-  border-color: #f5c400;
-  background: linear-gradient(155deg, rgba(245, 196, 0, .14), #0e3784 58%);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, .35);
+  border-color: #ffcc00;
+  background: linear-gradient(155deg, #dce2e9, #c4cbd4 66%, #d8d5bc);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .75), 0 16px 34px rgba(0, 10, 30, .32);
 }
 
 .st-root[data-brand='redbull'] .st-duel-bait {
-  background: #08204f;
-  border-color: rgba(245, 196, 0, .55);
+  background: #ffffff;
+  border-color: #001d4a;
 }
 
 .st-root[data-brand='redbull'] .st-duel-cta {
-  box-shadow: 0 10px 24px rgba(225, 29, 46, .42);
+  box-shadow: 0 10px 22px rgba(219, 10, 64, .28);
 }
 
 @media (min-width: 540px) {
