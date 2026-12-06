@@ -38,6 +38,7 @@ export default function StudioScreen({
   const [urlValue, setUrlValue] = useState('')
   const [nameValue, setNameValue] = useState('')
   const [offerValue, setOfferValue] = useState('')
+  const [traitOverrides, setTraitOverrides] = useState<Partial<Record<TraitKey, string>>>({})
   const [intakeLoading, setIntakeLoading] = useState(false)
   const [intakeError, setIntakeError] = useState('')
   const [intakeErrorCode, setIntakeErrorCode] = useState<string | null>(null)
@@ -211,7 +212,23 @@ export default function StudioScreen({
     try {
       const profile = await api.readBrand(input, controller.signal)
       if (controller.signal.aborted) return
-      setBrand(profile)
+      const overrideKeys = Object.keys(traitOverrides) as TraitKey[]
+      const mergedProfile: BrandProfile =
+        overrideKeys.length === 0
+          ? profile
+          : {
+              ...profile,
+              traits: [
+                ...profile.traits.map((trait) => {
+                  const custom = traitOverrides[trait.key]
+                  return custom !== undefined ? { ...trait, value: custom, basis: 'user' as const } : trait
+                }),
+                ...overrideKeys
+                  .filter((key) => !profile.traits.some((trait) => trait.key === key))
+                  .map((key) => ({ key, value: traitOverrides[key] ?? '', basis: 'user' as const })),
+              ],
+            }
+      setBrand(mergedProfile)
       setMutateError('')
       setCreatorStep('mutate')
     } catch (err) {
@@ -222,6 +239,19 @@ export default function StudioScreen({
     } finally {
       if (abortRef.current === controller) setIntakeLoading(false)
     }
+  }
+
+  function handleEditDraftTrait(key: TraitKey, value: string) {
+    setTraitOverrides((current) => ({ ...current, [key]: value }))
+  }
+
+  function handleUrlChange(nextUrl: string) {
+    const prevBrand = matchCuratedBrand(urlValue)?.id
+    const nextBrand = matchCuratedBrand(nextUrl)?.id
+    if (prevBrand !== nextBrand) {
+      setTraitOverrides({})
+    }
+    setUrlValue(nextUrl)
   }
 
   function handleEditTrait(key: TraitKey, value: string) {
@@ -341,6 +371,7 @@ export default function StudioScreen({
     setMutateError('')
     setShareError('')
     setTeamError('')
+    setTraitOverrides({})
   }
 
   return (
@@ -389,6 +420,7 @@ export default function StudioScreen({
               urlValue={urlValue}
               nameValue={nameValue}
               offerValue={offerValue}
+              traitOverrides={traitOverrides}
               loading={intakeLoading}
               error={intakeError}
               errorCode={intakeErrorCode}
@@ -397,9 +429,10 @@ export default function StudioScreen({
                 setIntakeError('')
                 setIntakeErrorCode(null)
               }}
-              onUrlChange={setUrlValue}
+              onUrlChange={handleUrlChange}
               onNameChange={setNameValue}
               onOfferChange={setOfferValue}
+              onEditTrait={handleEditDraftTrait}
               onSubmit={(input) => void handleReadBrand(input)}
               onCancel={cancelPending}
             />
@@ -446,13 +479,15 @@ export default function StudioScreen({
               urlValue={urlValue}
               nameValue={nameValue}
               offerValue={offerValue}
+              traitOverrides={traitOverrides}
               loading={intakeLoading}
               error={intakeError}
               errorCode={intakeErrorCode}
               onModeChange={setIntakeMode}
-              onUrlChange={setUrlValue}
+              onUrlChange={handleUrlChange}
               onNameChange={setNameValue}
               onOfferChange={setOfferValue}
+              onEditTrait={handleEditDraftTrait}
               onSubmit={(input) => void handleReadBrand(input)}
               onCancel={cancelPending}
             />

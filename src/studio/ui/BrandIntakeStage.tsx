@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import type { BrandInput, CuratedBrandId } from '../contract.ts'
-import { curatedBrands } from '../curatedBrands.ts'
-import { normalizeBrandUrl } from './studioModel.ts'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { traitKeys, type BrandInput, type CuratedBrandId, type TraitKey } from '../contract.ts'
+import { curatedBrands, matchCuratedBrand } from '../curatedBrands.ts'
+import { normalizeBrandUrl, traitLabels } from './studioModel.ts'
 
 const intakeLoadingSteps = ['Reading brand', 'Mapping voice', 'Building flip']
 const step1Brands: CuratedBrandId[] = ['redbull', 'lenskart', 'apple']
@@ -102,9 +102,11 @@ export type IntakeMode = 'url' | 'manual'
 
 export function BrandIntakeStage({
   urlValue,
+  traitOverrides,
   loading,
   error,
   onUrlChange,
+  onEditTrait,
   onSubmit,
   onCancel,
 }: {
@@ -112,6 +114,7 @@ export function BrandIntakeStage({
   urlValue: string
   nameValue: string
   offerValue: string
+  traitOverrides: Partial<Record<TraitKey, string>>
   loading: boolean
   error: string
   errorCode: string | null
@@ -119,20 +122,40 @@ export function BrandIntakeStage({
   onUrlChange: (value: string) => void
   onNameChange: (value: string) => void
   onOfferChange: (value: string) => void
+  onEditTrait: (key: TraitKey, value: string) => void
   onSubmit: (input: BrandInput) => void
   onCancel: () => void
 }) {
   const previewImgRef = useRef<HTMLImageElement>(null)
+  const queueInputRef = useRef<HTMLInputElement>(null)
   const [previewReady, setPreviewReady] = useState(false)
   const [localError, setLocalError] = useState('')
   const [tickerIndex, setTickerIndex] = useState(0)
+  const [queueIndex, setQueueIndex] = useState(0)
   const displayedError = localError || error
+
+  const matchedCurated = matchCuratedBrand(urlValue)
+  const baseTraitMap = new Map(matchedCurated?.profile.traits.map((trait) => [trait.key, trait]) ?? [])
+  const allTraitRows = traitKeys.map((key) => {
+    const override = traitOverrides[key]
+    if (override !== undefined) return { key, value: override, basis: 'user' as const }
+    return baseTraitMap.get(key) ?? { key, value: '', basis: 'user' as const }
+  })
+  const currentTrait = queueIndex < allTraitRows.length ? allTraitRows[queueIndex] : null
+  const nextTrait = queueIndex + 1 < allTraitRows.length ? allTraitRows[queueIndex + 1] : null
+  const progressPercent = Math.round(
+    (Math.min(queueIndex + (currentTrait ? 1 : 0), allTraitRows.length) / allTraitRows.length) * 100,
+  )
 
   useEffect(() => {
     if (previewImgRef.current?.complete) {
       setPreviewReady(true)
     }
   }, [])
+
+  useEffect(() => {
+    setQueueIndex(0)
+  }, [matchedCurated?.id])
 
   useEffect(() => {
     if (!loading) {
@@ -144,6 +167,26 @@ export function BrandIntakeStage({
     }, 550)
     return () => window.clearInterval(id)
   }, [loading])
+
+  function focusQueueInput() {
+    requestAnimationFrame(() => {
+      queueInputRef.current?.focus()
+    })
+  }
+
+  function stepQueue(nextIndex: number) {
+    setQueueIndex(Math.max(0, Math.min(allTraitRows.length, nextIndex)))
+    if (nextIndex < allTraitRows.length) {
+      focusQueueInput()
+    }
+  }
+
+  function handleQueueKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      stepQueue(queueIndex + 1)
+    }
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -239,6 +282,121 @@ export function BrandIntakeStage({
             ))}
           </div>
         </label>
+
+        <details className="st-details">
+          <summary>
+            <span className="st-details-heading">
+              <span className="st-hot-logo" aria-hidden="true">
+                <img src="/jammie-logo.png" alt="" width={28} height={28} />
+              </span>
+              <span className="st-details-title">Fine-tune brand details (optional)</span>
+            </span>
+          </summary>
+          <p className="st-hint">
+            {matchedCurated
+              ? `Pre-loaded ${matchedCurated.profile.name} details below—tweak any trait before flipping.`
+              : 'Paste a URL above or tweak any detail below before running the flip.'}
+          </p>
+          <div className="st-trait-queue">
+            <div className="st-queue-meta">
+              <span>
+                {currentTrait
+                  ? `Detail ${queueIndex + 1} of ${allTraitRows.length}`
+                  : `All ${allTraitRows.length} details reviewed`}
+              </span>
+              <span className="st-queue-next">
+                {currentTrait
+                  ? nextTrait
+                    ? `up next · ${traitLabels[nextTrait.key]}`
+                    : 'last detail'
+                  : 'ready to flip'}
+              </span>
+            </div>
+
+            <div className="st-queue-progress" aria-hidden="true">
+              <span className="st-queue-progress-fill" style={{ width: `${progressPercent}%` }} />
+            </div>
+
+            <div className="st-queue-layout">
+              <div className="st-queue-main">
+                {currentTrait ? (
+                  <div key={currentTrait.key} className="st-queue-card">
+                    <label className="st-trait-input">
+                      <span className="st-trait-label-row">
+                        <span>{traitLabels[currentTrait.key]}</span>
+                        <span className={'st-basis is-' + currentTrait.basis}>{currentTrait.basis}</span>
+                      </span>
+                      <input
+                        ref={queueInputRef}
+                        type="text"
+                        maxLength={180}
+                        placeholder="Optional — leave blank to let curated DNA fill it"
+                        value={currentTrait.value}
+                        disabled={loading}
+                        onKeyDown={handleQueueKeyDown}
+                        onChange={(event) => onEditTrait(currentTrait.key, event.target.value)}
+                      />
+                    </label>
+
+                    <div className="st-queue-actions">
+                      <button
+                        type="button"
+                        className="st-btn st-btn-primary st-queue-submit"
+                        disabled={loading}
+                        onClick={() => stepQueue(queueIndex + 1)}
+                      >
+                        <span>{nextTrait ? 'Save & next' : 'Finish'}</span>
+                        <span aria-hidden="true" className="st-arrow">{nextTrait ? '→' : '✓'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="st-btn st-btn-secondary st-queue-btn"
+                        disabled={loading}
+                        onClick={() => stepQueue(queueIndex + 1)}
+                      >
+                        Skip
+                      </button>
+                      {queueIndex > 0 && (
+                        <button
+                          type="button"
+                          className="st-text-btn"
+                          disabled={loading}
+                          onClick={() => stepQueue(queueIndex - 1)}
+                        >
+                          ← Previous
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div key="queue-done" className="st-queue-card st-queue-done">
+                    <p className="st-queue-done-title">All {allTraitRows.length} brand details reviewed.</p>
+                    <p className="st-hint">Hit Scan Brand & Flip Theme below, or review the queue again.</p>
+                    <div className="st-queue-actions">
+                      <button
+                        type="button"
+                        className="st-btn st-btn-secondary st-queue-btn"
+                        disabled={loading}
+                        onClick={() => stepQueue(0)}
+                      >
+                        Review again
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="st-queue-loader" aria-hidden="true">
+                <img
+                  src="/jammie-loader.png"
+                  alt=""
+                  width={120}
+                  height={120}
+                />
+              </div>
+            </div>
+          </div>
+        </details>
 
         {displayedError && (
           <div className="st-alert" role="alert">
