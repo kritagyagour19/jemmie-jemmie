@@ -55,6 +55,9 @@ export function AdEditorStage({
     editedAd.cta !== draft.ad.cta
   const canShare = isAdCopyValid(editedAd)
   const showUploadedConcept = Boolean(draft.posterUrl)
+  const isGeneratedConcept = Boolean(draft.posterUrl?.startsWith('data:'))
+  const shareablePosterPath =
+    draft.posterUrl && draft.posterUrl.startsWith('/posters/') ? draft.posterUrl : undefined
 
   useEffect(() => {
     if (!draft.posterUrl) {
@@ -84,7 +87,7 @@ export function AdEditorStage({
     kind: 'team',
     creative: sharedCreative({
       ...draft,
-      posterUrl: showUploadedConcept ? draft.posterUrl : undefined,
+      posterUrl: shareablePosterPath,
       ad: editedAd,
     }),
   }
@@ -261,6 +264,7 @@ export function AdEditorStage({
               <AdPoster
                 canvasRef={canvasRef}
                 brandName={draft.brand.name}
+                productHint={draft.brand.offer}
                 direction={draft.direction}
                 ad={editedAd}
                 badgeLabel={displayDirName}
@@ -269,7 +273,7 @@ export function AdEditorStage({
             )}
             <figcaption>
               <span>{showUploadedConcept ? 'unofficial design concept' : 'instagram 4:5 live edit'}</span>
-              <span>{showUploadedConcept ? 'curated flip' : '1080 × 1350 px'}</span>
+              <span>{isGeneratedConcept ? 'ai studio concept · 4:5' : showUploadedConcept ? 'curated flip' : '1080 × 1350 px'}</span>
             </figcaption>
             <div className="st-poster-actions">
               <button type="button" className="st-btn st-btn-secondary" onClick={downloadPoster}>

@@ -8,7 +8,11 @@ export type StudioResource = 'brand' | 'draft' | 'share' | 'studio-health'
 
 export function studioConfig(env: Record<string, string | undefined>, hosted = env.VERCEL === '1'): StudioConfig {
   return {
-    gemini: { key: env.GEMINI_API_KEY?.trim(), model: env.GEMINI_MODEL?.trim() },
+    gemini: {
+      key: env.GEMINI_API_KEY?.trim(),
+      model: env.GEMINI_MODEL?.trim(),
+      imageModel: env.GEMINI_IMAGE_MODEL?.trim(),
+    },
     storage: { url: env.SUPABASE_URL?.trim(), key: env.SUPABASE_SECRET_KEY?.trim() },
     hosted,
   }

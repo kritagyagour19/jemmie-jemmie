@@ -1,7 +1,7 @@
 import { traitKeys, type BrandDraft, type BrandProfile, type StudioDirection } from '../../src/studio/contract.ts'
 import { object, parseAd, parseProfile, publicBrandUrl, StudioError } from './validation.ts'
 
-export type GeminiConfig = { key?: string; model?: string }
+export type GeminiConfig = { key?: string; model?: string; imageModel?: string }
 
 const string = { type: 'string' }
 function schema(properties: Record<string, unknown>) {
@@ -135,13 +135,81 @@ const directionBrief: Record<StudioDirection, string> = {
   playful: 'Give the campaign a surprising, playful angle. Keep it clear who the product is for and what it does.',
 }
 
+async function generatePosterImage(
+  config: GeminiConfig,
+  brand: BrandProfile,
+  direction: StudioDirection,
+  mutation: { before: string; after: string },
+  ad: { headline: string; cta: string },
+  signal?: AbortSignal,
+): Promise<string | undefined> {
+  if (!config.key) return undefined
+  const timeout = AbortSignal.timeout(22000)
+  const paletteHint =
+    direction === 'premium'
+      ? 'warm espresso ivory, matte obsidian, and brushed champagne gold studio palette'
+      : direction === 'new-audience'
+        ? 'deep emerald teal, ice chrome, and warm amber editorial pop palette'
+        : 'cobalt blue, vibrant tangerine, or midnight navy + crimson + gold studio billboard palette'
+  const prompt = [
+    `Create a vertical 4:5 studio-lit conceptual billboard ad poster for ${brand.name}.`,
+    `What ${brand.name} actually sells: ${brand.offer}`,
+    `Creative direction: ${directionBrief[direction]}`,
+    `Concept flip: transform "${mutation.before}" into "${mutation.after}".`,
+    `CRITICAL VISUAL REQUIREMENT: Centerpiece MUST feature the exact physical product category ${brand.name} sells (${brand.offer}) — for example an iconic sculptural sneaker/running shoe for footwear, chilled beverage can or coffee cup for drinks, optical frames for eyewear, headphones for audio, faceted perfume bottle for beauty, tailored outerwear for apparel, or tactile physical payment card/device for fintech/software.`,
+    `Render the product large and unmistakably clear in the center on a dramatic studio pedestal with directional key light, glossy rim highlights, and crisp cast shadows against a ${paletteHint}.`,
+    `Render bold, razor-sharp condensed uppercase display typography near the top reading: "${ad.headline}"`,
+    `At the very bottom center edge in tiny spaced sans-serif caps add only: "UNOFFICIAL DESIGN CONCEPT".`,
+    `Do NOT replace the product with generic lightning bolts, random abstract orbs, or empty frames. Keep text minimal and ultra-clean.`,
+  ].join('\n')
+
+  try {
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-goog-api-key': config.key,
+        'Api-Revision': '2026-05-20',
+      },
+      body: JSON.stringify({
+        model: config.imageModel || 'gemini-nano-banana-2.1',
+        input: [{ type: 'text', text: prompt }],
+        response_format: {
+          type: 'image',
+          mime_type: 'image/jpeg',
+          aspect_ratio: '4:5',
+          image_size: '1K',
+        },
+        store: false,
+      }),
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+    })
+    if (!response.ok) return undefined
+    const json = object(await response.json())
+    const steps = Array.isArray(json?.steps) ? json.steps.map(object) : []
+    for (const step of steps) {
+      if (step?.type !== 'model_output' || !Array.isArray(step.content)) continue
+      for (const rawBlock of step.content) {
+        const block = object(rawBlock)
+        if (block?.type === 'image' && typeof block.data === 'string' && block.data.length > 0) {
+          const mime = typeof block.mime_type === 'string' ? block.mime_type : 'image/jpeg'
+          return `data:${mime};base64,${block.data}`
+        }
+      }
+    }
+    return undefined
+  } catch {
+    return undefined
+  }
+}
+
 export async function draftAd(config: GeminiConfig, brand: BrandProfile, direction: StudioDirection, signal?: AbortSignal): Promise<BrandDraft> {
   const { output } = await query(config, [
     'Draft one editorial-quality static Instagram ad for the offer described below.',
     directionBrief[direction],
     'Describe the existing and proposed angle in two short lines (180 chars each).',
     'Give a tentative rationale and one actionable suggested test (240 chars each). Do not predict metrics.',
-    'Write a specific headline (80 chars max), body line (140 max), and call to action (26 max).',
+    'Write a specific headline (80 chars max), body line (140 max) that clearly names what they sell, and call to action (26 max).',
     'Do not reference religion, caste, politics, body appearance, gender, or mock any real person.',
     'Brand data follows as JSON:',
     JSON.stringify(brand),
@@ -160,5 +228,12 @@ export async function draftAd(config: GeminiConfig, brand: BrandProfile, directi
   if (!before || !after || !rationale || !suggestedTest || !ad) {
     throw new StudioError(502, 'GENERATION_UNAVAILABLE', 'The AI draft was incomplete. Try again.')
   }
-  return { brand, direction, mutation: { before, after, rationale, suggestedTest }, ad }
+  const posterUrl = await generatePosterImage(config, brand, direction, { before, after }, ad, signal)
+  return {
+    brand,
+    direction,
+    ...(posterUrl ? { posterUrl } : {}),
+    mutation: { before, after, rationale, suggestedTest },
+    ad,
+  }
 }

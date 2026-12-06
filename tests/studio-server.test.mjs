@@ -159,3 +159,30 @@ test('verbose Gemini site responses clamp cleanly instead of failing with BRAND_
   assert.ok(profile.evidence.detail.length <= 200)
   assert.ok(profile.traits[0].value.length <= 180)
 })
+
+test('draft generation includes Nano Banana studio poster data URI when image generation returns an image block', async (t) => {
+  const brand = { name: 'Pocket Orbit', offer: 'Pocket notebook refills.', evidence: null, traits: [] }
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (String(url).includes('/rpc/')) return Response.json(true)
+    const body = JSON.parse(options.body)
+    if (body.model === 'gemini-nano-banana-2.1') {
+      assert.equal(body.response_format?.aspect_ratio, '4:5')
+      return Response.json({
+        steps: [{
+          type: 'model_output',
+          content: [{ type: 'image', mime_type: 'image/jpeg', data: 'QUJDREVGRw==' }],
+        }],
+      })
+    }
+    return answer({
+      mutation: { before: 'Everyday notes', after: 'Never forget the side quest', rationale: 'Sharp angle.', suggestedTest: 'Run A/B test.' },
+      ad: { headline: 'Pages for side quests.', body: 'Keep the cover. Refill the pages.', cta: 'See refills' },
+    })
+  })
+
+  const result = await post('draft', { brand, direction: 'playful' }, configured)
+  assert.equal(result.status, 200)
+  const draft = await result.json()
+  assert.equal(draft.posterUrl, 'data:image/jpeg;base64,QUJDREVGRw==')
+  assert.equal(draft.ad.headline, 'Pages for side quests.')
+})

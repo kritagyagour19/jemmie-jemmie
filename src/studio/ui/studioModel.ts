@@ -261,6 +261,56 @@ export function createMockStudioApi(options?: { delayMs?: number; initialShares?
         if (/blocked|unreadable|fail/i.test(normalized)) {
           throw new StudioApiError('BRAND_UNREADABLE', 'Unable to fetch site content.')
         }
+        const knownMockBrands: Record<string, { name: string; offer: string; detail: string }> = {
+          nike: {
+            name: 'Nike',
+            offer: 'Performance running shoes, signature sneakers, and athletic footwear engineered for speed and street style.',
+            detail: 'Flagship running shoes, Air sneakers, and breathable athletic footwear from nike.com.',
+          },
+          adidas: {
+            name: 'Adidas',
+            offer: 'Three-stripe sneakers, running shoes, and everyday sport footwear built for track and street.',
+            detail: 'Signature sneakers, Ultraboost running shoes, and Originals footwear from adidas.com.',
+          },
+          puma: {
+            name: 'Puma',
+            offer: 'Motorsport sneakers, lightweight running shoes, and bold athletic footwear.',
+            detail: 'Classic suede sneakers and fast-paced sport footwear from puma.com.',
+          },
+          starbucks: {
+            name: 'Starbucks',
+            offer: 'Handcrafted espresso drinks, cold brew coffee, and seasonal iced beverages.',
+            detail: 'Signature roasted coffee beans, iced lattes, and morning cafe drinks from starbucks.com.',
+          },
+          spotify: {
+            name: 'Spotify',
+            offer: 'Personalized music streaming, curated audio playlists, and podcasts tailored to every mood.',
+            detail: 'On-demand audio streaming and algorithmic mixes from spotify.com.',
+          },
+          stripe: {
+            name: 'Stripe',
+            offer: 'Global payments software and checkout infrastructure for internet businesses.',
+            detail: 'Online payments, global billing, and checkout APIs from stripe.com.',
+          },
+          shopify: {
+            name: 'Shopify',
+            offer: 'All-in-one e-commerce store builder, online checkout, and merchant tools.',
+            detail: 'Direct-to-consumer storefront and Shop Pay checkout platform from shopify.com.',
+          },
+          notion: {
+            name: 'Notion',
+            offer: 'Connected workspace for team docs, wikis, projects, and AI notes.',
+            detail: 'Collaborative workspace for notes and product roadmaps from notion.so.',
+          },
+          zara: {
+            name: 'Zara',
+            offer: 'Runway-inspired outerwear, tailored coats, and modern everyday clothing.',
+            detail: 'Seasonal tailoring, jackets, and everyday wardrobe staples from zara.com.',
+          },
+        }
+        const host = new URL(normalized).hostname.replace(/^www\./, '').toLowerCase()
+        const hostStem = host.split('.')[0] ?? ''
+        const known = knownMockBrands[hostStem]
         const matched =
           sampleBrands.find((sample) => normalized.includes(new URL(sample.url).hostname)) ??
           (normalized.includes('pocketorbit.example')
@@ -268,14 +318,15 @@ export function createMockStudioApi(options?: { delayMs?: number; initialShares?
                 name: 'Pocket Orbit',
                 offer: 'Refillable pocket notebooks built for messy sketches on the move.',
               }
-            : undefined)
+            : known)
         const name = matched?.name ?? (inferBrandNameFromUrl(normalized) || 'Studio Brand')
-        const offer = matched?.offer ?? `Thoughtfully engineered products and customer experiences from ${new URL(normalized).hostname.replace(/^www\./, '')}.`
+        const offer = matched?.offer ?? `Thoughtfully crafted products and signature experiences from ${host}.`
+        const detail = known?.detail ?? `Read hero headline and product summary from ${host}`
         return {
           name,
           offer,
           evidence: {
-            detail: `Read hero headline and product summary from ${new URL(normalized).hostname.replace(/^www\./, '')}`,
+            detail,
             sourceUrl: normalized,
           },
           traits: buildMockTraits(name, offer, true),
