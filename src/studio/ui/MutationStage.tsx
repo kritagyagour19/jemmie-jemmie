@@ -159,7 +159,6 @@ export function MutationStage({
             <span className="st-details-heading">
               <span className="st-hot-logo" aria-hidden="true">
                 <img src="/jammie-logo.png" alt="" width={28} height={28} />
-                <span className="st-hot-embers" />
               </span>
               <span className="st-details-title">Fine-tune brand details (optional)</span>
             </span>

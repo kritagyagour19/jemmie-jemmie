@@ -4,6 +4,98 @@ import { inferBrandNameFromUrl, normalizeBrandUrl, sampleBrands } from './studio
 
 const intakeLoadingSteps = ['Reading site', 'Mapping voice', 'Building angles']
 
+function ConceptDna() {
+  const ref = useRef<HTMLCanvasElement>(null)
+
+  useEffect(() => {
+    const canvas = ref.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const logicalW = 46
+    const logicalH = 54
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let frame = 0
+
+    function syncSize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const targetW = Math.round(logicalW * dpr)
+      const targetH = Math.round(logicalH * dpr)
+      if (canvas!.width !== targetW || canvas!.height !== targetH) {
+        canvas!.width = targetW
+        canvas!.height = targetH
+      }
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0)
+    }
+
+    function draw(time: number) {
+      if (!ctx) return
+      syncSize()
+      ctx.clearRect(0, 0, logicalW, logicalH)
+      ctx.save()
+      ctx.translate(logicalW / 2, logicalH / 2)
+      ctx.rotate(-0.22)
+
+      const points = Array.from({ length: 10 }, (_, i) => {
+        const angle = i * 0.62 + time * 0.0022
+        return {
+          x: Math.sin(angle) * 11.5,
+          y: (i - 4.5) * 4.4,
+          depth: Math.cos(angle),
+        }
+      })
+
+      for (const point of points) {
+        const frontness = (Math.abs(point.depth) + 0.35) / 1.35
+        ctx.beginPath()
+        ctx.moveTo(point.x, point.y)
+        ctx.lineTo(-point.x, point.y)
+        ctx.lineWidth = 1.1 + frontness * 0.6
+        ctx.strokeStyle = `rgba(30, 20, 18, ${(0.18 + frontness * 0.28).toFixed(2)})`
+        ctx.stroke()
+      }
+
+      for (const strand of [1, -1] as const) {
+        ctx.beginPath()
+        points.forEach((point, i) => {
+          if (i === 0) ctx.moveTo(point.x * strand, point.y)
+          else ctx.lineTo(point.x * strand, point.y)
+        })
+        ctx.lineWidth = 2.1
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+        ctx.strokeStyle = strand === 1 ? '#d7192f' : '#c98a3d'
+        ctx.stroke()
+      }
+
+      const nodes: Array<{ x: number; y: number; depth: number; color: string }> = []
+      for (const point of points) {
+        nodes.push({ x: point.x, y: point.y, depth: point.depth, color: '#d7192f' })
+        nodes.push({ x: -point.x, y: point.y, depth: -point.depth, color: '#c98a3d' })
+      }
+      nodes.sort((a, b) => a.depth - b.depth)
+
+      for (const node of nodes) {
+        const t = (node.depth + 1) / 2
+        ctx.beginPath()
+        ctx.arc(node.x, node.y, 1.5 + t * 1.4, 0, Math.PI * 2)
+        ctx.fillStyle = node.color
+        ctx.globalAlpha = 0.45 + t * 0.55
+        ctx.fill()
+      }
+
+      ctx.restore()
+      if (!motion.matches) frame = requestAnimationFrame(draw)
+    }
+
+    draw(0)
+    return () => cancelAnimationFrame(frame)
+  }, [])
+
+  return <canvas className="st-concept-dna" ref={ref} width={46} height={54} aria-hidden="true" />
+}
+
 export type IntakeMode = 'url' | 'manual'
 
 export function BrandIntakeStage({
@@ -116,7 +208,11 @@ export function BrandIntakeStage({
           step 1 · add your brand
         </p>
         <h1 id="st-intake-title" data-stage-title tabIndex={-1}>
-          Drop your brand. <em>Mutate the concept.</em>
+          Drop your brand.{' '}
+          <span className="st-concept-lockup">
+            <em>Mutate the concept.</em>
+            <ConceptDna />
+          </span>
         </h1>
         <p className="st-lead">
           Drop a link or write a quick line. We'll map out your brand, draft an ad concept, and let your team weigh in.
