@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { recordEvent } from '../../session.ts'
 import type { SharePayload, SharedCreative, TeamEdit } from '../contract.ts'
+import { matchCuratedBrand } from '../curatedBrands.ts'
 import { AdPoster } from './AdPoster.tsx'
 import { buildLinkedinShareHref, buildWhatsappHref, directionMeta, resolveJammieUrl } from './studioModel.ts'
 
@@ -29,6 +30,7 @@ export function TeamInviteView({
   const [why, setWhy] = useState(initialEdit?.why ?? '')
   const [localError, setLocalError] = useState('')
   const meta = directionMeta[creative.direction]
+  const resolvedPosterUrl = creative.posterUrl ?? matchCuratedBrand(creative.brandName)?.hero.posterUrl
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -71,9 +73,9 @@ export function TeamInviteView({
 
       <div className="st-studio-grid">
         <figure className="st-poster-frame">
-          {creative.posterUrl ? (
+          {resolvedPosterUrl ? (
             <img
-              src={creative.posterUrl}
+              src={resolvedPosterUrl}
               alt={`${creative.brandName} — concept draft poster`}
               className="st-poster-canvas st-poster-art"
             />
@@ -86,8 +88,8 @@ export function TeamInviteView({
             />
           )}
           <figcaption>
-            <span>{creative.posterUrl ? 'unofficial design concept' : `ai draft · ${meta.name.toLowerCase()}`}</span>
-            <span>{creative.posterUrl ? 'curated flip' : '1080 × 1350 px'}</span>
+            <span>{resolvedPosterUrl ? 'unofficial design concept' : `ai draft · ${meta.name.toLowerCase()}`}</span>
+            <span>{resolvedPosterUrl ? 'curated flip' : '1080 × 1350 px'}</span>
           </figcaption>
         </figure>
 
@@ -186,6 +188,7 @@ export function ComparisonView({
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const linkInputRef = useRef<HTMLInputElement>(null)
   const meta = directionMeta[creative.direction]
+  const resolvedPosterUrl = creative.posterUrl ?? matchCuratedBrand(creative.brandName)?.hero.posterUrl
 
   const activeAd =
     previewSide === 'team' ? { ...creative.ad, headline: edit.headline } : creative.ad
@@ -210,9 +213,9 @@ export function ComparisonView({
   }
 
   function downloadActivePng() {
-    if (previewSide === 'ai' && creative.posterUrl) {
+    if (previewSide === 'ai' && resolvedPosterUrl) {
       const anchor = document.createElement('a')
-      anchor.href = creative.posterUrl
+      anchor.href = resolvedPosterUrl
       anchor.download = `${creative.brandName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-concept.jpg`
       document.body.append(anchor)
       anchor.click()
@@ -404,9 +407,9 @@ export function ComparisonView({
           </div>
 
           <figure className="st-poster-frame">
-            {previewSide === 'ai' && creative.posterUrl ? (
+            {previewSide === 'ai' && resolvedPosterUrl ? (
               <img
-                src={creative.posterUrl}
+                src={resolvedPosterUrl}
                 alt={`${creative.brandName} — concept draft poster`}
                 className="st-poster-canvas st-poster-art"
               />
@@ -422,7 +425,7 @@ export function ComparisonView({
             )}
             <figcaption>
               <span>{previewSide === 'team' ? 'team edit preview' : 'concept draft preview'}</span>
-              <span>{previewSide === 'ai' && creative.posterUrl ? 'curated flip' : '1080 × 1350 px'}</span>
+              <span>{previewSide === 'ai' && resolvedPosterUrl ? 'curated flip' : '1080 × 1350 px'}</span>
             </figcaption>
             <div className="st-poster-actions">
               <button type="button" className="st-btn st-btn-secondary" onClick={downloadActivePng}>

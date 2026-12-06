@@ -18,6 +18,7 @@ import { MutationStage } from './MutationStage.tsx'
 import { ComparisonView, ShareLoadState, TeamInviteView, type ResolvedShareState } from './ShareFlowViews.tsx'
 import { StudioHeader, WaitlistBar, type StudioStep } from './StudioHeader.tsx'
 import { friendlyErrorMessage, isAbortError } from './studioModel.ts'
+import { matchCuratedBrand } from '../curatedBrands.ts'
 import './studio.css'
 
 export default function StudioScreen({
@@ -112,7 +113,9 @@ export default function StudioScreen({
 
   const activeBrandId =
     activeShareState?.status === 'ready'
-      ? activeShareState.payload.creative.brandId ?? 'jammie'
+      ? activeShareState.payload.creative.brandId ??
+        matchCuratedBrand(activeShareState.payload.creative.brandName)?.id ??
+        'jammie'
       : creatorStep === 'intake'
         ? 'jammie'
         : brand?.id ?? 'jammie'

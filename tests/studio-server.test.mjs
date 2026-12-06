@@ -109,3 +109,32 @@ test('hosted AI calls are blocked when persistent quota storage is missing', asy
   const result = await post('brand', { url: 'https://pocket.example.com' }, env)
   assert.equal(result.status, 503)
 })
+
+test('share validation preserves curated brandId and local poster paths while rejecting external poster URLs', async () => {
+  const { parseShare } = await import('../server/studio/validation.ts')
+  const valid = parseShare({
+    kind: 'team',
+    creative: {
+      brandId: 'redbull',
+      brandName: 'Red Bull',
+      direction: 'playful',
+      posterUrl: '/posters/redbull.jpg',
+      ad: { headline: 'WORLD FINALS OF DOING NOTHING.', body: 'Zero cliffs.', cta: 'Claim podium #1' },
+    },
+  })
+  assert.equal(valid?.creative.brandId, 'redbull')
+  assert.equal(valid?.creative.posterUrl, '/posters/redbull.jpg')
+
+  const stripped = parseShare({
+    kind: 'team',
+    creative: {
+      brandId: 'unknown-brand',
+      brandName: 'Red Bull',
+      direction: 'playful',
+      posterUrl: 'https://evil.example/payload.png',
+      ad: { headline: 'WORLD FINALS OF DOING NOTHING.', body: 'Zero cliffs.', cta: 'Claim podium #1' },
+    },
+  })
+  assert.equal(stripped?.creative.brandId, undefined)
+  assert.equal(stripped?.creative.posterUrl, undefined)
+})

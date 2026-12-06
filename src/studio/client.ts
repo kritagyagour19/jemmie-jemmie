@@ -1,5 +1,6 @@
 import { recordEvent, recordReferral } from '../session.ts'
 import {
+  parseStudioSharePath,
   studioSharePath,
   type BrandDraft,
   type BrandProfile,
@@ -112,6 +113,8 @@ export const studioApi: StudioApi = {
         if (reply.ok) {
           const remote = (await reply.json().catch(() => null)) as { path?: string } | null
           if (remote?.path) {
+            const remoteRoute = parseStudioSharePath(remote.path)
+            if (remoteRoute) saveLocalShare(remoteRoute, share)
             recordEvent('share_clicked', { channel: share.kind === 'team' ? 'team' : 'card' })
             return { path: remote.path }
           }

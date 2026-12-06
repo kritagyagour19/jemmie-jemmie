@@ -1,4 +1,4 @@
-import { studioDirections, traitKeys, type AdCopy, type BrandProfile, type BrandTrait, type SharePayload, type StudioDirection, type StudioErrorCode, type TraitBasis, type TraitKey } from '../../src/studio/contract.ts'
+import { studioDirections, traitKeys, type AdCopy, type BrandProfile, type BrandTrait, type CuratedBrandId, type SharePayload, type StudioDirection, type StudioErrorCode, type TraitBasis, type TraitKey } from '../../src/studio/contract.ts'
 
 export class StudioError extends Error {
   readonly status: number
@@ -79,6 +79,20 @@ export function parseAd(value: unknown): AdCopy | null {
   return headline && body && cta ? { headline, body, cta } : null
 }
 
+const curatedBrandIds: readonly CuratedBrandId[] = ['jammie', 'apple', 'redbull', 'lenskart']
+
+function brandIdOf(value: unknown): CuratedBrandId | undefined {
+  return typeof value === 'string' && curatedBrandIds.includes(value as CuratedBrandId)
+    ? value as CuratedBrandId
+    : undefined
+}
+
+function posterPathOf(value: unknown): string | undefined {
+  return typeof value === 'string' && /^\/posters\/[a-z0-9-]+\.(?:jpg|jpeg|png|webp)$/.test(value.trim())
+    ? value.trim()
+    : undefined
+}
+
 export function parseShare(value: unknown): SharePayload | null {
   const payload = object(value)
   const creative = object(payload?.creative)
@@ -86,7 +100,15 @@ export function parseShare(value: unknown): SharePayload | null {
   const direction = directionOf(creative?.direction)
   const ad = parseAd(creative?.ad)
   if (!brandName || !direction || !ad) return null
-  const summary = { brandName, direction, ad }
+  const brandId = brandIdOf(creative?.brandId)
+  const posterUrl = posterPathOf(creative?.posterUrl)
+  const summary = {
+    ...(brandId ? { brandId } : {}),
+    brandName,
+    direction,
+    ...(posterUrl ? { posterUrl } : {}),
+    ad,
+  }
 
   if (payload?.kind === 'team') return { kind: 'team', creative: summary }
   if (payload?.kind !== 'comparison') return null
